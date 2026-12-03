@@ -271,9 +271,14 @@ export const DealModal: React.FC<DealModalProps> = ({
                   }
                   className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] bg-white px-3 py-2 text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
                 >
-                  <option value="paystack">Paystack Kenya (1.5% M-Pesa, 2–5d Live)</option>
-                  <option value="daraja">Client Safaricom Daraja (Existing Paybill/Till)</option>
+                  <option value="paystack">Paystack Kenya (24–72h Live · 1.5% M-Pesa)</option>
+                  <option value="daraja">Safaricom Daraja (1–3d w/ Active Till · 2–5w New)</option>
                 </select>
+                <p className="mt-1 text-[11px] text-[#5B6489]">
+                  {paymentGateway === 'paystack'
+                    ? '15–30m setup + 24–72h compliance review -> wrangler secret put.'
+                    : 'Active Till + Portal: 1–3 business days (up to 5–7d). No Till yet: 2–5 weeks.'}
+                </p>
               </div>
             ) : (
               <div>

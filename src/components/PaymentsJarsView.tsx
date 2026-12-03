@@ -9,6 +9,7 @@ import {
   Square,
   ArrowRight,
   Calculator,
+  Clock,
 } from 'lucide-react';
 import { PLAYBOOK_ASSETS, TIERS, formatKes, getTierFinancials } from '../data/playbook';
 import { ClientDeal } from '../types/playbook';
@@ -26,6 +27,7 @@ export const PaymentsJarsView: React.FC<PaymentsJarsViewProps> = ({ deals }) => 
   const [avgOrderKes, setAvgOrderKes] = useState<number>(2500);
   const [monthlyOrders, setMonthlyOrders] = useState<number>(80);
   const [cardSharePct, setCardSharePct] = useState<number>(15);
+  const [timelineTab, setTimelineTab] = useState<'paystack' | 'daraja_a' | 'daraja_b'>('paystack');
 
   const [complianceChecks, setComplianceChecks] = useState<Record<number, boolean>>({
     0: true,
@@ -458,6 +460,215 @@ export const PaymentsJarsView: React.FC<PaymentsJarsViewProps> = ({ deals }) => 
               </li>
             </ul>
           </div>
+        </div>
+
+        {/* Interactive Gateway Onboarding Timelines (Paystack vs. Daraja Scenario A & B) */}
+        <div className="rounded-xl border border-[#DFE3F0] bg-white p-5 space-y-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between border-b border-[#EBEEF6] pb-4">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-[#3B4CCA]" />
+              <div>
+                <h3 className="text-sm font-bold text-[#111633]">
+                  Gateway Onboarding &amp; Go-Live Timelines
+                </h3>
+                <p className="text-xs text-[#5B6489]">
+                  Choose the client&rsquo;s starting point to set realistic launch expectations
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#EEF0F8] p-1">
+              <button
+                type="button"
+                onClick={() => setTimelineTab('paystack')}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                  timelineTab === 'paystack'
+                    ? 'bg-[#0D1333] text-amber-300 shadow-xs'
+                    : 'text-[#525B80] hover:text-[#0D1333]'
+                }`}
+              >
+                Paystack KE (24–72 Hours)
+              </button>
+              <button
+                type="button"
+                onClick={() => setTimelineTab('daraja_a')}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                  timelineTab === 'daraja_a'
+                    ? 'bg-[#0D1333] text-amber-300 shadow-xs'
+                    : 'text-[#525B80] hover:text-[#0D1333]'
+                }`}
+              >
+                Daraja A: Active Till (1–3 Days)
+              </button>
+              <button
+                type="button"
+                onClick={() => setTimelineTab('daraja_b')}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                  timelineTab === 'daraja_b'
+                    ? 'bg-[#0D1333] text-amber-300 shadow-xs'
+                    : 'text-[#525B80] hover:text-[#0D1333]'
+                }`}
+              >
+                Daraja B: No Till Yet (2–5 Weeks)
+              </button>
+            </div>
+          </div>
+
+          {timelineTab === 'paystack' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-[#3B4CCA]">
+                    Fastest Path · 24 – 72 Hours Total
+                  </div>
+                  <h4 className="font-editorial text-base font-semibold text-[#111633]">
+                    Paystack Kenya (Processes M-Pesa Natively Without Separate Daraja Setup)
+                  </h4>
+                </div>
+                <span className="font-mono text-xs font-semibold text-emerald-700">
+                  Fits 2–5 Day Delivery SLA
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="rounded-xl border border-[#DFE3F0] bg-[#F5F6FA] p-4 space-y-1.5">
+                  <div className="font-mono text-xs font-bold text-[#3B4CCA]">
+                    Step 1 · 15–30 Minutes
+                  </div>
+                  <div className="text-sm font-semibold text-[#111633]">
+                    Account Setup &amp; Document Upload
+                  </div>
+                  <p className="text-xs text-[#525B80] leading-relaxed">
+                    The client signs up and uploads their National ID, KRA PIN, Business Registration Certificate, and bank or M-Pesa settlement details.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[#DFE3F0] bg-[#F5F6FA] p-4 space-y-1.5">
+                  <div className="font-mono text-xs font-bold text-[#3B4CCA]">
+                    Step 2 · 24–48 Hours (Up to 72h)
+                  </div>
+                  <div className="text-sm font-semibold text-[#111633]">
+                    Compliance Review
+                  </div>
+                  <p className="text-xs text-[#525B80] leading-relaxed">
+                    24 to 48 hours (up to 72 hours if there are document queries). Paystack often sets accounts to &ldquo;Pre-approved&rdquo; quickly so live payments start while final background checks finish.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[#DFE3F0] bg-[#F5F6FA] p-4 space-y-1.5">
+                  <div className="font-mono text-xs font-bold text-[#3B4CCA]">
+                    Step 3 · 5 Minutes
+                  </div>
+                  <div className="text-sm font-semibold text-[#111633]">
+                    API Key Handover &amp; Cloudflare Setup
+                  </div>
+                  <p className="text-xs text-[#525B80] leading-relaxed">
+                    Once live, the client copies Public and Secret keys from <span className="font-mono">Settings → API Keys &amp; Webhooks</span>, and you add them via <span className="font-mono">wrangler secret put</span> or the Cloudflare dashboard.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {timelineTab === 'daraja_a' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-amber-700">
+                    Safaricom Daraja Scenario A · 1 to 3 Business Days
+                  </div>
+                  <h4 className="font-editorial text-base font-semibold text-[#111633]">
+                    Client Already Has an Active Paybill/Till &amp; M-Pesa Business Portal Login
+                  </h4>
+                </div>
+                <span className="font-mono text-xs font-semibold text-amber-700">
+                  Can Stretch 5–7 Days if Callback Not Live
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="rounded-xl border border-[#DFE3F0] bg-[#F5F6FA] p-4 space-y-1.5">
+                  <div className="font-mono text-xs font-bold text-[#3B4CCA]">
+                    Step 1 · 20 Minutes
+                  </div>
+                  <div className="text-sm font-semibold text-[#111633]">
+                    Daraja App &amp; Go-Live Request
+                  </div>
+                  <p className="text-xs text-[#525B80] leading-relaxed">
+                    The client creates a Daraja account, creates an app, and submits the &ldquo;Go Live&rdquo; request using their existing Shortcode and M-Pesa Admin username.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[#DFE3F0] bg-[#F5F6FA] p-4 space-y-1.5">
+                  <div className="font-mono text-xs font-bold text-amber-700">
+                    Step 2 · 24 Working Hrs – 3 Business Days
+                  </div>
+                  <div className="text-sm font-semibold text-[#111633]">
+                    Safaricom Approval
+                  </div>
+                  <p className="text-xs text-[#525B80] leading-relaxed">
+                    Typically 24 working hours to 3 business days, though it can stretch to 5–7 days if callback URLs aren&rsquo;t live over HTTPS yet or if Safaricom needs clarification.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[#DFE3F0] bg-[#F5F6FA] p-4 space-y-1.5">
+                  <div className="font-mono text-xs font-bold text-[#3B4CCA]">
+                    Step 3 · 5 Minutes
+                  </div>
+                  <div className="text-sm font-semibold text-[#111633]">
+                    API Key Handover &amp; Cloudflare Setup
+                  </div>
+                  <p className="text-xs text-[#525B80] leading-relaxed">
+                    Once approved, Safaricom emails the production Consumer Key, Consumer Secret, and Passkey for your Cloudflare Worker Secrets.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {timelineTab === 'daraja_b' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-rose-700">
+                    Safaricom Daraja Scenario B · 2 to 5 Weeks Total
+                  </div>
+                  <h4 className="font-editorial text-base font-semibold text-[#111633]">
+                    Client Does NOT Have a Paybill or Till Yet
+                  </h4>
+                </div>
+                <span className="font-mono text-xs font-semibold text-rose-700">
+                  Biggest Onboarding Bottleneck
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-4 space-y-1.5">
+                  <div className="font-mono text-xs font-bold text-rose-700">
+                    Phase 1 · 1 to 3 Weeks
+                  </div>
+                  <div className="text-sm font-semibold text-[#111633]">
+                    Paybill / Till Application &amp; M-Pesa Org Portal Credentials
+                  </div>
+                  <p className="text-xs text-[#434C70] leading-relaxed">
+                    You cannot apply for live Daraja keys without an active shortcode. Applying for a Till/Paybill and receiving separate M-Pesa Org Portal Administrator credentials (requiring signed forms and IDs submitted to Safaricom Business) causes the biggest bottleneck.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[#DFE3F0] bg-[#F5F6FA] p-4 space-y-1.5">
+                  <div className="font-mono text-xs font-bold text-[#3B4CCA]">
+                    Phase 2 · 1 to 3 Business Days After Shortcode Activation
+                  </div>
+                  <div className="text-sm font-semibold text-[#111633]">
+                    Daraja Go-Live &amp; Key Handover
+                  </div>
+                  <p className="text-xs text-[#525B80] leading-relaxed">
+                    Only once the shortcode and M-Pesa Admin login are active can the client submit the Daraja Go-Live request (24 working hours to 3 business days) to receive Consumer Key, Consumer Secret, and Passkey. Recommend Paystack KE in the meantime so the client sells within 24–72 hours.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Client Gateway Fee & Settlement Calculator */}
