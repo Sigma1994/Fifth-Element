@@ -36,15 +36,18 @@ export const PackagesMarginsView: React.FC<PackagesMarginsViewProps> = ({
   const [compareFromId, setCompareFromId] = useState<number>(4);
   const [compareToId, setCompareToId] = useState<number>(5);
   const [copiedTierPitch, setCopiedTierPitch] = useState<number | null>(null);
+  const [packageSection, setPackageSection] = useState<
+    'catalog' | 'margins' | 'simulator'
+  >('catalog');
 
   const [monthlyCounts, setMonthlyCounts] = useState<Record<number, number>>({
-    1: 2,
-    2: 3,
-    3: 2,
-    4: 2,
-    5: 2,
-    6: 1,
-    7: 1,
+    1: 0,
+    2: 0,
+    3: 0,
+    4: 0,
+    5: 0,
+    6: 0,
+    7: 0,
   });
 
   const filteredTiers = useMemo(() => {
@@ -149,19 +152,19 @@ ${tier.features.map((f) => `• ${f}`).join('\n')}
         <div className="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-between gap-8">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-amber-300 tracking-wide">
-              <span>Fifth Element Operations Playbook</span>
+              <span>Fifth Element</span>
               <span aria-hidden="true">·</span>
-              <span>KES 3,000 to KES 18,000 Ladder</span>
+              <span>7 Client Website Packages (KES 3,000 – 18,000)</span>
               <span aria-hidden="true">·</span>
-              <span>5-Day Max SLA</span>
+              <span>2 Hours to 5 Days Delivery</span>
             </div>
 
             <h1 className="font-editorial text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold tracking-tight leading-[1.12] text-white max-w-2xl [text-wrap:balance]">
-              Precision Pricing, Automated M-Pesa &amp; 85% Margin Discipline.
+              Sell Fast Websites &amp; Automated M-Pesa Systems — With Zero Monthly Hosting Fees.
             </h1>
 
             <p className="text-sm sm:text-base text-indigo-100/85 leading-relaxed max-w-xl">
-              Every single step up the 7-tier ladder buys your client one unmistakable capability—while keeping Cloudflare hosting and D1 databases at <span className="font-mono font-semibold text-amber-300">KES 0/mo</span> and ad spend fixed at <span className="font-mono font-semibold text-amber-300">KES 500</span> per job.
+              Compare all 7 client packages, exact domain costs, and your take-home profit below. Hosting, databases, and business email stay <span className="font-mono font-semibold text-amber-300">KES 0/month</span>, and ad spend is capped at <span className="font-mono font-semibold text-amber-300">KES 500</span> per project.
             </p>
           </div>
 
@@ -172,7 +175,7 @@ ${tier.features.map((f) => `• ${f}`).join('\n')}
               className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-5 py-2.5 text-sm font-semibold text-[#0B102B] hover:bg-amber-300 transition-colors ease-luxury whitespace-nowrap"
             >
               <Plus className="h-4 w-4" />
-              Log {selectedTier.code} Deal ({formatKes(selectedFinancials.clientPrice)})
+              Add New Client Deal
             </button>
             <button
               type="button"
@@ -180,7 +183,7 @@ ${tier.features.map((f) => `• ${f}`).join('\n')}
               className="inline-flex items-center gap-2 rounded-lg border border-indigo-400/40 bg-indigo-950/60 px-4 py-2.5 text-sm font-medium text-indigo-100 hover:bg-indigo-900/60 transition-colors whitespace-nowrap"
             >
               <Receipt className="h-4 w-4 text-amber-300" />
-              Open Receipt Builder
+              Send Quote or Receipt
             </button>
           </div>
         </div>
@@ -196,14 +199,14 @@ ${tier.features.map((f) => `• ${f}`).join('\n')}
           <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4 text-white">
             <div>
               <div className="text-xs text-amber-300 font-medium">
-                Peak Tier Profit Margin
+                Top Package (Tier 7 Custom Portal)
               </div>
-              <div className="font-mono tabular-nums text-2xl font-bold">
-                85% · KES 15,300 Net
+              <div className="font-mono tabular-nums text-xl sm:text-2xl font-bold">
+                KES 18,000 · KES 15,300 Profit
               </div>
             </div>
-            <div className="text-right font-mono tabular-nums text-xs text-indigo-100/90">
-              Tier 7 Portal · 5 Days
+            <div className="text-right font-mono tabular-nums text-xs text-indigo-100/90 whitespace-nowrap">
+              5 Days Delivery
             </div>
           </div>
         </div>
@@ -212,39 +215,39 @@ ${tier.features.map((f) => `• ${f}`).join('\n')}
       {/* Full-Width 4-Column KPI Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-[#DFE3F0] bg-white p-5">
-          <div className="text-xs font-medium text-[#525B80]">Track A · Zero Monthly Fees</div>
+          <div className="text-xs font-medium text-[#525B80]">Standard Websites (Tiers 1–4)</div>
           <div className="mt-1 font-mono tabular-nums text-xl font-bold text-[#111633]">
             KES 3,000 – 8,000
           </div>
           <div className="mt-1 text-xs text-[#5B6489]">
-            T1–T4 Static &amp; WhatsApp Catalog · 2h–14h SLA
+            Ready in 2–14 hours · No monthly hosting fees
           </div>
         </div>
         <div className="rounded-xl border border-[#DFE3F0] bg-white p-5">
-          <div className="text-xs font-medium text-[#525B80]">Track B · Automated M-Pesa + D1</div>
+          <div className="text-xs font-medium text-[#525B80]">Automated M-Pesa Sites (Tiers 5–7)</div>
           <div className="mt-1 font-mono tabular-nums text-xl font-bold text-[#3B4CCA]">
             KES 12,000 – 18,000
           </div>
           <div className="mt-1 text-xs text-[#5B6489]">
-            T5–T7 STK Push, Store &amp; Portals · 2–5d SLA
+            Ready in 2–5 days · Built-in M-Pesa checkout &amp; database
           </div>
         </div>
         <div className="rounded-xl border border-[#DFE3F0] bg-white p-5">
-          <div className="text-xs font-medium text-[#525B80]">Constant Marketing Budget</div>
+          <div className="text-xs font-medium text-[#525B80]">Ad Budget Per Project</div>
           <div className="mt-1 font-mono tabular-nums text-xl font-bold text-amber-700">
-            KES 500 / job
+            KES 500 / client
           </div>
           <div className="mt-1 text-xs text-[#5B6489]">
-            Allocated to Jar 2 Ad Fund on every deposit
+            Fixed marketing budget set aside from every deposit
           </div>
         </div>
         <div className="rounded-xl border border-[#DFE3F0] bg-white p-5">
-          <div className="text-xs font-medium text-[#525B80]">Base Infrastructure Overhead</div>
+          <div className="text-xs font-medium text-[#525B80]">Monthly Hosting &amp; Email Cost</div>
           <div className="mt-1 font-mono tabular-nums text-xl font-bold text-teal-700">
             KES 0 / month
           </div>
           <div className="mt-1 text-xs text-[#5B6489]">
-            Cloudflare Workers + D1 + Zoho Mail Free Tier
+            Powered by Cloudflare &amp; Zoho Free Tier
           </div>
         </div>
       </div>
@@ -324,6 +327,51 @@ ${tier.features.map((f) => `• ${f}`).join('\n')}
         </div>
       </div>
 
+      {/* Workspace Section Switcher to eliminate multi-screen scrolling */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#DFE3F0] pb-4">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#E6E9F5] p-1">
+          <button
+            type="button"
+            onClick={() => setPackageSection('catalog')}
+            className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+              packageSection === 'catalog'
+                ? 'bg-[#0D1333] text-amber-300 shadow-xs'
+                : 'text-[#434C70] hover:bg-white/70 hover:text-[#0D1333]'
+            }`}
+          >
+            1. 7-Tier Ladder &amp; Inspector
+          </button>
+          <button
+            type="button"
+            onClick={() => setPackageSection('margins')}
+            className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+              packageSection === 'margins'
+                ? 'bg-[#0D1333] text-amber-300 shadow-xs'
+                : 'text-[#434C70] hover:bg-white/70 hover:text-[#0D1333]'
+            }`}
+          >
+            2. Cost Table &amp; Upsell Comparator
+          </button>
+          <button
+            type="button"
+            onClick={() => setPackageSection('simulator')}
+            className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+              packageSection === 'simulator'
+                ? 'bg-[#0D1333] text-amber-300 shadow-xs'
+                : 'text-[#434C70] hover:bg-white/70 hover:text-[#0D1333]'
+            }`}
+          >
+            3. Monthly Profit Simulator
+          </button>
+        </div>
+
+        <div className="font-mono tabular-nums text-xs text-[#525B80]">
+          Selected: <span className="font-semibold text-[#111633]">{selectedTier.code} {selectedTier.name}</span> · {formatKes(selectedFinancials.clientPrice)}
+        </div>
+      </div>
+
+      {packageSection === 'catalog' && (
+        <>
       {/* Controls & Interactive Margin Waterfall Chart */}
       <section className="rounded-2xl border border-[#DFE3F0] bg-white p-6 space-y-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-[#EBEEF6] pb-5">
@@ -682,7 +730,11 @@ ${tier.features.map((f) => `• ${f}`).join('\n')}
           </div>
         </div>
       </div>
+        </>
+      )}
 
+      {packageSection === 'margins' && (
+        <>
       {/* Interactive Side-by-Side Tier Upgrade Comparator */}
       <section className="rounded-2xl border border-[#DFE3F0] bg-white p-6 space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#EBEEF6] pb-4">
@@ -937,8 +989,10 @@ ${tier.features.map((f) => `• ${f}`).join('\n')}
           </table>
         </div>
       </section>
+        </>
+      )}
 
-      {/* Monthly Revenue & 3-Jar Forecast Simulator */}
+      {packageSection === 'simulator' && (
       <section className="rounded-2xl border border-[#DFE3F0] bg-white p-6 space-y-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-2.5">
@@ -1104,6 +1158,7 @@ ${tier.features.map((f) => `• ${f}`).join('\n')}
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 };

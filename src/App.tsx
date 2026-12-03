@@ -4,21 +4,34 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Layers, GitBranch, MessageSquare, Wallet, Plus, Menu, X } from 'lucide-react';
+import {
+  Layers,
+  GitBranch,
+  MessageSquare,
+  Wallet,
+  Plus,
+  Menu,
+  X,
+  FileText,
+  CheckCircle2,
+  RotateCcw,
+} from 'lucide-react';
 import {
   DEFAULT_AGENCY_SETTINGS,
   INITIAL_DEALS,
+  SAMPLE_DEALS,
 } from './data/playbook';
 import { AgencySettings, ClientDeal, StageId } from './types/playbook';
 import { PackagesMarginsView } from './components/PackagesMarginsView';
 import { PipelineBoardView } from './components/PipelineBoardView';
 import { WhatsAppReceiptsView } from './components/WhatsAppReceiptsView';
 import { PaymentsJarsView } from './components/PaymentsJarsView';
+import { DeliverablePdfView } from './components/DeliverablePdfView';
 import { DealModal } from './components/DealModal';
 
-type WorkspaceTab = 'packages' | 'pipeline' | 'whatsapp' | 'payments';
+type WorkspaceTab = 'packages' | 'pipeline' | 'whatsapp' | 'deliverable' | 'payments';
 
-const DEALS_STORAGE_KEY = 'fifthelement_deals_v1';
+const DEALS_STORAGE_KEY = 'fifthelement_deals_v2';
 const SETTINGS_STORAGE_KEY = 'fifthelement_settings_v1';
 
 export default function App() {
@@ -42,7 +55,15 @@ export default function App() {
     try {
       const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
       if (saved) {
-        return { ...DEFAULT_AGENCY_SETTINGS, ...JSON.parse(saved) };
+        const parsed = JSON.parse(saved);
+        const merged = { ...DEFAULT_AGENCY_SETTINGS, ...parsed };
+        if (
+          typeof merged.pochiOrTill === 'string' &&
+          merged.pochiOrTill.includes('0712 345 678')
+        ) {
+          merged.pochiOrTill = DEFAULT_AGENCY_SETTINGS.pochiOrTill;
+        }
+        return merged;
       }
     } catch {
       // Fallback to defaults
@@ -61,6 +82,26 @@ export default function App() {
     domainType: 'co_ke' | 'com';
     upchargeKes: number;
   } | null>(null);
+  const [pdfDealId, setPdfDealId] = useState<string | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    actionLabel?: string;
+    onAction?: () => void;
+  } | null>(null);
+
+  const showToast = (
+    message: string,
+    actionLabel?: string,
+    onAction?: () => void
+  ) => {
+    setToast({ message, actionLabel, onAction });
+  };
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   useEffect(() => {
     try {
@@ -94,6 +135,7 @@ export default function App() {
             : d
         )
       );
+      showToast(`Updated ${payload.businessName}.`);
     } else {
       const newDeal: ClientDeal = {
         ...payload,
@@ -101,6 +143,8 @@ export default function App() {
         createdAt: new Date().toISOString(),
       };
       setDeals((prev) => [newDeal, ...prev]);
+      setActiveTab('pipeline');
+      showToast(`Added ${newDeal.businessName} to Client Pipeline.`);
     }
   };
 
@@ -121,9 +165,11 @@ export default function App() {
   };
 
   const handleMoveStage = (dealId: string, nextStage: StageId) => {
+    let targetDeal: ClientDeal | undefined;
     setDeals((prev) =>
       prev.map((deal) => {
         if (deal.id !== dealId) return deal;
+        targetDeal = deal;
         let renewalReminderDate = deal.renewalReminderDate;
         if (nextStage === 'completed' && !renewalReminderDate) {
           const d = new Date();
@@ -137,10 +183,33 @@ export default function App() {
         };
       })
     );
+    if (nextStage === 'completed' && targetDeal) {
+      const moved = targetDeal;
+      showToast(
+        `${moved.businessName} launched! Export their Deliverable & Payment Receipt PDF.`,
+        'Open PDF Builder',
+        () => {
+          setPdfDealId(moved.id);
+          setActiveTab('deliverable');
+          setToast(null);
+        }
+      );
+    }
   };
 
   const handleDeleteDeal = (dealId: string) => {
+    const deletedDeal = deals.find((d) => d.id === dealId);
     setDeals((prev) => prev.filter((d) => d.id !== dealId));
+    if (deletedDeal) {
+      showToast(
+        `Removed ${deletedDeal.businessName}.`,
+        'Undo',
+        () => {
+          setDeals((cur) => [deletedDeal, ...cur]);
+          setToast(null);
+        }
+      );
+    }
   };
 
   const handleOpenNewDeal = (tierId = 2) => {
@@ -173,10 +242,16 @@ export default function App() {
     setActiveTab('whatsapp');
   };
 
+  const handleOpenDeliverableFromDeal = (deal: ClientDeal) => {
+    setPdfDealId(deal.id);
+    setActiveTab('deliverable');
+  };
+
   const navItems: { id: WorkspaceTab; label: string; icon: typeof Layers }[] = [
     { id: 'packages', label: 'Packages & Margins', icon: Layers },
     { id: 'pipeline', label: 'Client Pipeline', icon: GitBranch },
     { id: 'whatsapp', label: 'WhatsApp & Receipts', icon: MessageSquare },
+    { id: 'deliverable', label: 'Deliverable PDF', icon: FileText },
     { id: 'payments', label: 'Payments & 3-Jar', icon: Wallet },
   ];
 
@@ -290,26 +365,64 @@ export default function App() {
             onDeleteDeal={handleDeleteDeal}
             onOpenNewDeal={() => handleOpenNewDeal(2)}
             onOpenReceiptForDeal={handleOpenReceiptFromDeal}
-            onResetSampleDeals={() => setDeals(INITIAL_DEALS)}
+            onOpenDeliverableForDeal={handleOpenDeliverableFromDeal}
+            onResetSampleDeals={() => setDeals(SAMPLE_DEALS)}
+            onClearAllDeals={() => setDeals([])}
           />
         )}
 
         {activeTab === 'whatsapp' && (
           <WhatsAppReceiptsView
+            deals={deals}
             settings={settings}
             onUpdateSettings={setSettings}
             prefilledReceipt={prefilledReceipt}
           />
         )}
 
+        {activeTab === 'deliverable' && (
+          <DeliverablePdfView
+            deals={deals}
+            settings={settings}
+            preselectedDealId={pdfDealId}
+            onOpenNewDeal={() => handleOpenNewDeal(2)}
+          />
+        )}
+
         {activeTab === 'payments' && <PaymentsJarsView deals={deals} />}
       </main>
+
+      {/* Non-blocking Workflow Toast */}
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-40 max-w-md rounded-xl border border-[#1E2759] bg-[#0D1333] text-white px-4 py-3 shadow-xl flex items-center gap-3">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-amber-300" />
+          <span className="text-xs font-medium leading-snug">{toast.message}</span>
+          {toast.actionLabel && toast.onAction && (
+            <button
+              type="button"
+              onClick={toast.onAction}
+              className="ml-1 inline-flex items-center gap-1 rounded-md bg-amber-400 px-2.5 py-1 text-[11px] font-semibold text-[#0B102B] hover:bg-amber-300 whitespace-nowrap shrink-0"
+            >
+              {toast.actionLabel === 'Undo' && <RotateCcw className="h-3 w-3" />}
+              {toast.actionLabel}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss notification"
+            className="rounded p-1 text-indigo-200 hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Quiet Footer */}
       <footer className="border-t border-[#DFE3F0] bg-white">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-4 sm:px-6 lg:px-8 py-4 text-xs text-[#5B6489]">
           <span>
-            {settings.agencyName} · 7-Tier Kenyan Web Agency Operations Playbook
+            {settings.agencyName} · WhatsApp &amp; M-Pesa: {settings.agencyWhatsapp}
           </span>
           <span className="font-mono tabular-nums">
             KES 3,000–18,000 Ladder · 5-Day Max SLA · 50%/50% Milestone Policy
@@ -323,6 +436,7 @@ export default function App() {
         defaultTierId={modalDefaultTierId}
         onClose={() => setModalOpen(false)}
         onSave={handleSaveDeal}
+        onDelete={handleDeleteDeal}
       />
     </div>
   );

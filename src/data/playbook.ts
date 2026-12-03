@@ -381,6 +381,18 @@ export function formatKes(amount: number): string {
   return `KES ${Math.round(amount).toLocaleString('en-KE')}`;
 }
 
+export function normalizeKenyanPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0') && digits.length === 10) {
+    return `254${digits.slice(1)}`;
+  }
+  if ((digits.startsWith('7') || digits.startsWith('1')) && digits.length === 9) {
+    return `254${digits}`;
+  }
+  return digits;
+}
+
 export function getTierFinancials(
   tier: TierSpec,
   domainMode: 'co_ke' | 'com',
@@ -418,7 +430,8 @@ export function getTierFinancials(
 
 export const DEFAULT_AGENCY_SETTINGS: AgencySettings = {
   agencyName: 'Fifth Element',
-  pochiOrTill: 'Pochi la Biashara · 0712 345 678',
+  pochiOrTill: 'Pochi la Biashara · +254799710655',
+  agencyWhatsapp: '+254799710655',
   demoUrl: 'tulivu-wellness-demo.netlify.app',
 };
 
@@ -481,7 +494,9 @@ Congratulations! Your ${params.tierName} website is now live with Strict SSL & G
 Quick favor: if you love the speed and quality, could you reply with a 2-sentence review we can share with other Kenyan founders?`;
 }
 
-export const INITIAL_DEALS: ClientDeal[] = [
+export const INITIAL_DEALS: ClientDeal[] = [];
+
+export const SAMPLE_DEALS: ClientDeal[] = [
   {
     id: 'deal-1',
     clientName: 'Dr. Wanjiku Kamau',

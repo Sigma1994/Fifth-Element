@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Smartphone,
   Sparkles,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   CARD_A_TEMPLATE,
@@ -16,10 +17,12 @@ import {
   buildStagePreviewMessage,
   formatKes,
   getTierFinancials,
+  normalizeKenyanPhone,
 } from '../data/playbook';
-import { AgencySettings } from '../types/playbook';
+import { AgencySettings, ClientDeal } from '../types/playbook';
 
 interface WhatsAppReceiptsViewProps {
+  deals: ClientDeal[];
   settings: AgencySettings;
   onUpdateSettings: (next: AgencySettings) => void;
   prefilledReceipt?: {
@@ -42,22 +45,25 @@ type ScriptMode =
   | 'handover';
 
 export const WhatsAppReceiptsView: React.FC<WhatsAppReceiptsViewProps> = ({
+  deals,
   settings,
   onUpdateSettings,
   prefilledReceipt,
 }) => {
   const [scriptMode, setScriptMode] = useState<ScriptMode>('receipt');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [showAgencySettings, setShowAgencySettings] = useState(false);
+  const [selectedDealId, setSelectedDealId] = useState<string>('');
 
   const [receiptTierId, setReceiptTierId] = useState<number>(2);
-  const [clientName, setClientName] = useState<string>('Amina Hassan');
-  const [businessName, setBusinessName] = useState<string>('Zuri Botanics');
-  const [clientPhone, setClientPhone] = useState<string>('254733908112');
+  const [clientName, setClientName] = useState<string>('');
+  const [businessName, setBusinessName] = useState<string>('');
+  const [clientPhone, setClientPhone] = useState<string>('');
   const [domainMode, setDomainMode] = useState<'co_ke' | 'com'>('co_ke');
   const [t1ComUpcharge, setT1ComUpcharge] = useState<boolean>(false);
-  const [deliveryEta, setDeliveryEta] = useState<string>('Today, 5:30 PM EAT');
-  const [previewUrl, setPreviewUrl] = useState<string>('zuri-botanics.workers.dev');
-  const [domainName, setDomainName] = useState<string>('zuribotanics.co.ke');
+  const [deliveryEta, setDeliveryEta] = useState<string>('');
+  const [previewUrl, setPreviewUrl] = useState<string>('');
+  const [domainName, setDomainName] = useState<string>('');
 
   useEffect(() => {
     if (!prefilledReceipt) return;
@@ -168,8 +174,24 @@ ${lines.join('\n')}`;
     }
   };
 
+  const applyDealToStudio = (deal: ClientDeal) => {
+    setSelectedDealId(deal.id);
+    setReceiptTierId(deal.tierId);
+    setClientName(deal.clientName);
+    setBusinessName(deal.businessName);
+    setClientPhone(deal.phone);
+    setDomainMode(deal.domainType);
+    setT1ComUpcharge(deal.customDomainUpchargeKes > 0);
+    setPreviewUrl(deal.previewUrl);
+    setDomainName(deal.domainName);
+    const tier = TIERS.find((t) => t.id === deal.tierId);
+    if (tier) {
+      setDeliveryEta(`${tier.deliveryLabel} from now`);
+    }
+  };
+
   const buildWaLink = (text: string) => {
-    const digits = clientPhone.replace(/\D/g, '');
+    const digits = normalizeKenyanPhone(clientPhone);
     const encoded = encodeURIComponent(text);
     return digits
       ? `https://wa.me/${digits}?text=${encoded}`
@@ -202,57 +224,115 @@ ${lines.join('\n')}`;
           </p>
         </div>
 
-        <div className="rounded-xl border border-indigo-400/30 bg-indigo-950/60 px-4 py-3 text-xs shrink-0">
-          <div className="text-indigo-200/80">Active Collection Channel</div>
-          <div className="mt-0.5 font-mono font-semibold text-amber-300">
-            {settings.pochiOrTill}
+        <div className="flex flex-col gap-3 shrink-0 items-start lg:items-end">
+          <div className="rounded-xl border border-indigo-400/30 bg-indigo-950/60 px-4 py-3 text-xs space-y-1">
+            <div className="text-indigo-200/80">Active M-Pesa &amp; WhatsApp Desk</div>
+            <div className="font-mono font-semibold text-amber-300">
+              {settings.pochiOrTill}
+            </div>
+            <div className="font-mono text-[11px] text-indigo-100/80">
+              WhatsApp: {settings.agencyWhatsapp}
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setShowAgencySettings((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/35 bg-indigo-950/60 px-3 py-1.5 text-xs font-medium text-indigo-100 hover:bg-indigo-900/60 whitespace-nowrap"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 text-amber-300" />
+            {showAgencySettings ? 'Hide Agency Settings' : 'Edit M-Pesa & Demo Settings'}
+          </button>
         </div>
       </section>
 
-      {/* Agency Identity Configuration */}
-      <section className="rounded-2xl border border-[#DFE3F0] bg-white p-6">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div>
-            <label className="block text-xs font-medium text-[#2A3256]">
-              Agency Brand Name
-            </label>
-            <input
-              type="text"
-              value={settings.agencyName}
-              onChange={(e) =>
-                onUpdateSettings({ ...settings, agencyName: e.target.value })
-              }
-              className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
-            />
+      {/* Collapsible Agency Identity Configuration */}
+      {showAgencySettings && (
+        <section className="rounded-2xl border border-[#DFE3F0] bg-white p-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label className="block text-xs font-medium text-[#2A3256]">
+                Agency Brand Name
+              </label>
+              <input
+                type="text"
+                value={settings.agencyName}
+                onChange={(e) =>
+                  onUpdateSettings({ ...settings, agencyName: e.target.value })
+                }
+                className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#2A3256]">
+                M-Pesa Pochi / Buy Goods Till
+              </label>
+              <input
+                type="text"
+                value={settings.pochiOrTill}
+                onChange={(e) =>
+                  onUpdateSettings({ ...settings, pochiOrTill: e.target.value })
+                }
+                className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 font-mono text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#2A3256]">
+                Agency WhatsApp Number
+              </label>
+              <input
+                type="text"
+                value={settings.agencyWhatsapp}
+                onChange={(e) =>
+                  onUpdateSettings({ ...settings, agencyWhatsapp: e.target.value })
+                }
+                className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 font-mono text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#2A3256]">
+                Sample /demo Preview URL
+              </label>
+              <input
+                type="text"
+                value={settings.demoUrl}
+                onChange={(e) =>
+                  onUpdateSettings({ ...settings, demoUrl: e.target.value })
+                }
+                className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 font-mono text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+              />
+            </div>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-[#2A3256]">
-              M-Pesa Pochi / Buy Goods Till
-            </label>
-            <input
-              type="text"
-              value={settings.pochiOrTill}
-              onChange={(e) =>
-                onUpdateSettings({ ...settings, pochiOrTill: e.target.value })
-              }
-              className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 font-mono text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-[#2A3256]">
-              Sample /demo Preview URL
-            </label>
-            <input
-              type="text"
-              value={settings.demoUrl}
-              onChange={(e) =>
-                onUpdateSettings({ ...settings, demoUrl: e.target.value })
-              }
-              className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 font-mono text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
-            />
-          </div>
+        </section>
+      )}
+
+      {/* Load Existing Pipeline Project Bar */}
+      <section className="rounded-2xl border border-[#DFE3F0] bg-white p-4 sm:p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#111633]">
+          <Sparkles className="h-4 w-4 text-[#3B4CCA]" />
+          <span>Auto-Fill From Client Pipeline:</span>
         </div>
+        <select
+          aria-label="Load client deal into WhatsApp script builder"
+          value={selectedDealId}
+          onChange={(e) => {
+            const found = deals.find((d) => d.id === e.target.value);
+            if (found) applyDealToStudio(found);
+          }}
+          className="w-full sm:w-96 rounded-lg border border-[#D4DAEC] bg-[#F5F6FA] px-3 py-2 text-sm font-medium text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+        >
+          {deals.length === 0 ? (
+            <option value="">No pipeline projects yet — type client details below</option>
+          ) : (
+            <>
+              <option value="">Select a pipeline client to auto-fill...</option>
+              {deals.map((deal) => (
+                <option key={deal.id} value={deal.id}>
+                  {deal.businessName} — {deal.clientName} (T{deal.tierId})
+                </option>
+              ))}
+            </>
+          )}
+        </select>
       </section>
 
       {/* Script Selector Ribbon */}
@@ -298,6 +378,7 @@ ${lines.join('\n')}`;
                   type="text"
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
+                  placeholder="e.g. Amina Hassan"
                   className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
                 />
               </div>
@@ -309,6 +390,7 @@ ${lines.join('\n')}`;
                   type="text"
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
+                  placeholder="e.g. Zuri Botanics"
                   className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
                 />
               </div>
@@ -357,6 +439,7 @@ ${lines.join('\n')}`;
                   type="text"
                   value={deliveryEta}
                   onChange={(e) => setDeliveryEta(e.target.value)}
+                  placeholder="e.g. Today, 5:30 PM EAT"
                   className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
                 />
               </div>
@@ -368,6 +451,7 @@ ${lines.join('\n')}`;
                   type="text"
                   value={previewUrl}
                   onChange={(e) => setPreviewUrl(e.target.value)}
+                  placeholder="client-slug.workers.dev"
                   className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 font-mono text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
                 />
               </div>
@@ -379,6 +463,7 @@ ${lines.join('\n')}`;
                   type="text"
                   value={domainName}
                   onChange={(e) => setDomainName(e.target.value)}
+                  placeholder="yourbusiness.co.ke"
                   className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 font-mono text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
                 />
               </div>

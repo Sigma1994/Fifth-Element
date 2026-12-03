@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
-import { PIPELINE_STAGES, TIERS, formatKes } from '../data/playbook';
+import { X, Trash2 } from 'lucide-react';
+import {
+  PIPELINE_STAGES,
+  TIERS,
+  formatKes,
+  getTierFinancials,
+} from '../data/playbook';
 import { ClientDeal, StageId } from '../types/playbook';
 
 interface DealModalProps {
@@ -9,6 +14,7 @@ interface DealModalProps {
   defaultTierId?: number;
   onClose: () => void;
   onSave: (deal: Omit<ClientDeal, 'id' | 'createdAt'> & { id?: string }) => void;
+  onDelete?: (dealId: string) => void;
 }
 
 export const DealModal: React.FC<DealModalProps> = ({
@@ -17,6 +23,7 @@ export const DealModal: React.FC<DealModalProps> = ({
   defaultTierId = 2,
   onClose,
   onSave,
+  onDelete,
 }) => {
   const [clientName, setClientName] = useState('');
   const [businessName, setBusinessName] = useState('');
@@ -74,6 +81,11 @@ export const DealModal: React.FC<DealModalProps> = ({
   if (!isOpen) return null;
 
   const selectedTier = TIERS.find((t) => t.id === tierId) ?? TIERS[0];
+  const liveFin = getTierFinancials(
+    selectedTier,
+    domainType,
+    tierId === 1 && domainType === 'com' ? customDomainUpchargeKes : 0
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,6 +161,27 @@ export const DealModal: React.FC<DealModalProps> = ({
             </div>
           )}
 
+          <div className="rounded-xl border border-[#1E2759] bg-[#0D1333] text-white px-4 py-3 grid grid-cols-3 gap-3 text-xs">
+            <div>
+              <div className="text-indigo-200/80">Total Agreed</div>
+              <div className="mt-0.5 font-mono tabular-nums text-sm font-bold text-white">
+                {formatKes(liveFin.clientPrice)}
+              </div>
+            </div>
+            <div>
+              <div className="text-indigo-200/80">50% Deposit</div>
+              <div className="mt-0.5 font-mono tabular-nums text-sm font-bold text-amber-300">
+                {formatKes(liveFin.depositKes)}
+              </div>
+            </div>
+            <div>
+              <div className="text-indigo-200/80">Net Profit ({liveFin.marginPct}%)</div>
+              <div className="mt-0.5 font-mono tabular-nums text-sm font-bold text-emerald-300">
+                {formatKes(liveFin.netProfit)}
+              </div>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-medium text-[#2A3256]">
@@ -185,7 +218,7 @@ export const DealModal: React.FC<DealModalProps> = ({
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="254712345678"
+                placeholder="0799710655 or 2547..."
                 className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 font-mono text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
               />
             </div>
@@ -386,20 +419,37 @@ export const DealModal: React.FC<DealModalProps> = ({
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-[#EBEEF6] pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-[#D4DAEC] px-4 py-2 text-sm font-medium text-[#2A3256] hover:bg-[#F5F6FA]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="rounded-lg bg-[#0D1333] px-5 py-2 text-sm font-semibold text-amber-300 hover:bg-[#192359]"
-            >
-              {initialDeal ? 'Save Changes' : 'Create Deal'}
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EBEEF6] pt-4">
+            <div>
+              {initialDeal && onDelete && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDelete(initialDeal.id);
+                    onClose();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-medium text-rose-700 hover:bg-rose-100"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Delete Project
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg border border-[#D4DAEC] px-4 py-2 text-sm font-medium text-[#2A3256] hover:bg-[#F5F6FA]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-lg bg-[#0D1333] px-5 py-2 text-sm font-semibold text-amber-300 hover:bg-[#192359]"
+              >
+                {initialDeal ? 'Save Changes' : 'Create Deal'}
+              </button>
+            </div>
           </div>
         </form>
       </div>

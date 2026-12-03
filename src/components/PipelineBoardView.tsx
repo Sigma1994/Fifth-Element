@@ -11,7 +11,6 @@ import {
   Trash2,
   Receipt,
   ChevronRight,
-  ChevronLeft,
   CalendarClock,
   RotateCcw,
   LayoutGrid,
@@ -19,6 +18,8 @@ import {
   Copy,
   Check,
   BookOpen,
+  FileText,
+  ExternalLink,
 } from 'lucide-react';
 import {
   PIPELINE_STAGES,
@@ -27,6 +28,7 @@ import {
   buildStagePreviewMessage,
   formatKes,
   getTierFinancials,
+  normalizeKenyanPhone,
 } from '../data/playbook';
 import { AgencySettings, ClientDeal, StageId } from '../types/playbook';
 
@@ -42,7 +44,9 @@ interface PipelineBoardViewProps {
   onDeleteDeal: (dealId: string) => void;
   onOpenNewDeal: () => void;
   onOpenReceiptForDeal: (deal: ClientDeal) => void;
+  onOpenDeliverableForDeal: (deal: ClientDeal) => void;
   onResetSampleDeals: () => void;
+  onClearAllDeals: () => void;
 }
 
 export const PipelineBoardView: React.FC<PipelineBoardViewProps> = ({
@@ -54,7 +58,9 @@ export const PipelineBoardView: React.FC<PipelineBoardViewProps> = ({
   onDeleteDeal,
   onOpenNewDeal,
   onOpenReceiptForDeal,
+  onOpenDeliverableForDeal,
   onResetSampleDeals,
+  onClearAllDeals,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<'ALL' | StageId>('ALL');
@@ -216,14 +222,25 @@ export const PipelineBoardView: React.FC<PipelineBoardViewProps> = ({
             <BookOpen className="h-3.5 w-3.5 text-amber-300" />
             {showStageSops ? 'Hide Stage SOPs' : 'View 5-Stage SOPs'}
           </button>
-          <button
-            type="button"
-            onClick={onResetSampleDeals}
-            className="inline-flex items-center gap-2 rounded-lg border border-indigo-400/35 bg-indigo-950/60 px-3.5 py-2 text-xs font-medium text-indigo-100 hover:bg-indigo-900/60 whitespace-nowrap"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Restore Samples
-          </button>
+          {deals.length > 0 ? (
+            <button
+              type="button"
+              onClick={onClearAllDeals}
+              className="inline-flex items-center gap-2 rounded-lg border border-indigo-400/35 bg-indigo-950/60 px-3.5 py-2 text-xs font-medium text-indigo-100 hover:bg-indigo-900/60 whitespace-nowrap"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Clear All ({deals.length})
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onResetSampleDeals}
+              className="inline-flex items-center gap-2 rounded-lg border border-indigo-400/35 bg-indigo-950/60 px-3.5 py-2 text-xs font-medium text-indigo-100 hover:bg-indigo-900/60 whitespace-nowrap"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Load Sample Deals
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenNewDeal}
@@ -376,14 +393,52 @@ export const PipelineBoardView: React.FC<PipelineBoardViewProps> = ({
         </div>
       </div>
 
-      {/* Mode 1: Kanban Stage Swimlanes */}
-      {viewMode === 'kanban' ? (
+      {/* Mode 0: Clean Empty State when 0 projects exist */}
+      {deals.length === 0 ? (
+        <section className="rounded-2xl border border-[#DFE3F0] bg-white p-8 sm:p-12 text-center space-y-5">
+          <div className="mx-auto max-w-xl space-y-2">
+            <div className="text-xs font-semibold text-[#3B4CCA]">
+              0 Active Projects · Clean Workspace Ready
+            </div>
+            <h2 className="font-editorial text-2xl font-semibold text-[#111633]">
+              Start Your First Client Project
+            </h2>
+            <p className="text-sm text-[#525B80] leading-relaxed">
+              Log a lead from Facebook Ads or WhatsApp to track their 50% M-Pesa deposit gatekeeper, WhatsApp Document intake, Cloudflare staging preview, final 50% balance, and one-click Deliverable PDF receipt.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onOpenNewDeal}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#0D1333] px-5 py-2.5 text-sm font-semibold text-amber-300 hover:bg-[#192359] transition-colors"
+            >
+              <Plus className="h-4 w-4" />
+              Log First Client Deal
+            </button>
+            <button
+              type="button"
+              onClick={onResetSampleDeals}
+              className="inline-flex items-center gap-2 rounded-lg border border-[#D4DAEC] bg-[#F5F6FA] px-4 py-2.5 text-sm font-medium text-[#2A3256] hover:bg-[#EBEEF8] transition-colors"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Load Sample Deals
+            </button>
+          </div>
+        </section>
+      ) : viewMode === 'kanban' ? (
         <div className="space-y-6">
+          {filteredDeals.length === 0 ? (
+            <div className="rounded-2xl border border-[#DFE3F0] bg-white px-6 py-10 text-center text-sm text-[#5B6489]">
+              No matching deals found for the current stage filter or search query.
+            </div>
+          ) : null}
           {PIPELINE_STAGES.filter(
             (st) => stageFilter === 'ALL' || stageFilter === st.id
           ).map((stage) => {
             const stageDeals = filteredDeals.filter((d) => d.stage === stage.id);
             const stageIdx = stageOrder.indexOf(stage.id);
+            if (stageFilter === 'ALL' && stageDeals.length === 0) return null;
 
             return (
               <section
@@ -497,62 +552,92 @@ export const PipelineBoardView: React.FC<PipelineBoardViewProps> = ({
                                   {copiedDealId === deal.id ? (
                                     <>
                                       <Check className="h-3.5 w-3.5 text-emerald-700" />
-                                      Copied WhatsApp Msg
+                                      Copied Msg
                                     </>
                                   ) : (
                                     <>
                                       <Copy className="h-3.5 w-3.5" />
-                                      Copy Stage Msg
+                                      Stage Msg
                                     </>
                                   )}
                                 </button>
 
-                                {stageIdx > 0 && (
-                                  <button
-                                    type="button"
-                                    title="Move to previous stage"
-                                    onClick={() =>
-                                      onMoveStage(deal.id, stageOrder[stageIdx - 1])
-                                    }
-                                    className="rounded-lg border border-[#D4DAEC] p-2 text-[#434C70] hover:bg-[#F5F6FA] hover:text-[#111633]"
+                                {normalizeKenyanPhone(deal.phone) && (
+                                  <a
+                                    href={`https://wa.me/${normalizeKenyanPhone(deal.phone)}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#D4DAEC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#2A3256] hover:bg-[#F5F6FA] whitespace-nowrap"
                                   >
-                                    <ChevronLeft className="h-4 w-4" />
-                                  </button>
+                                    <ExternalLink className="h-3.5 w-3.5 text-[#3B4CCA]" />
+                                    WhatsApp
+                                  </a>
                                 )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenReceiptForDeal(deal)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[#D4DAEC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#2A3256] hover:bg-[#F5F6FA] whitespace-nowrap"
+                                >
+                                  <Receipt className="h-3.5 w-3.5 text-[#3B4CCA]" />
+                                  Receipt
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenDeliverableForDeal(deal)}
+                                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap ${
+                                    deal.stage === 'completed' || deal.stage === 'preview'
+                                      ? 'border border-[#3B4CCA] bg-[#EEF0FA] text-[#0D1333] hover:bg-[#DFE3F8]'
+                                      : 'border border-[#D4DAEC] bg-white text-[#2A3256] hover:bg-[#F5F6FA]'
+                                  }`}
+                                >
+                                  <FileText className="h-3.5 w-3.5 text-[#3B4CCA]" />
+                                  PDF
+                                </button>
+
+                                <select
+                                  aria-label={`Change stage for ${deal.businessName}`}
+                                  value={deal.stage}
+                                  onChange={(e) =>
+                                    onMoveStage(deal.id, e.target.value as StageId)
+                                  }
+                                  className="rounded-lg border border-[#D4DAEC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+                                >
+                                  {PIPELINE_STAGES.map((st) => (
+                                    <option key={st.id} value={st.id}>
+                                      {st.stageNumber}. {st.title}
+                                    </option>
+                                  ))}
+                                </select>
+
                                 {stageIdx < stageOrder.length - 1 && (
                                   <button
                                     type="button"
-                                    title="Advance to next stage"
                                     onClick={() =>
                                       onMoveStage(deal.id, stageOrder[stageIdx + 1])
                                     }
                                     className="inline-flex items-center gap-1 rounded-lg bg-[#0D1333] px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-[#192359] whitespace-nowrap"
                                   >
-                                    Advance
+                                    Next: {PIPELINE_STAGES[stageIdx + 1]?.title.split(' ')[0]}
                                     <ChevronRight className="h-3.5 w-3.5" />
                                   </button>
                                 )}
-                                <button
-                                  type="button"
-                                  title="Open 5-line M-Pesa Receipt Builder"
-                                  onClick={() => onOpenReceiptForDeal(deal)}
-                                  className="rounded-lg border border-[#D4DAEC] p-2 text-[#434C70] hover:bg-[#F5F6FA] hover:text-[#111633]"
-                                >
-                                  <Receipt className="h-4 w-4" />
-                                </button>
+
                                 <button
                                   type="button"
                                   title="Edit deal"
                                   onClick={() => onEditDeal(deal)}
-                                  className="rounded-lg border border-[#D4DAEC] p-2 text-[#434C70] hover:bg-[#F5F6FA] hover:text-[#111633]"
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[#D4DAEC] px-2.5 py-1.5 text-xs font-medium text-[#434C70] hover:bg-[#F5F6FA] hover:text-[#111633]"
                                 >
-                                  <Pencil className="h-4 w-4" />
+                                  <Pencil className="h-3.5 w-3.5" />
+                                  Edit
                                 </button>
                                 <button
                                   type="button"
                                   title="Delete deal"
                                   onClick={() => onDeleteDeal(deal.id)}
-                                  className="rounded-lg border border-[#D4DAEC] p-2 text-[#5B6489] hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                                  className="rounded-lg border border-[#D4DAEC] p-1.5 text-[#5B6489] hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
                                 >
                                   <Trash2 className="h-4 w-4" />
                                 </button>
@@ -773,11 +858,27 @@ export const PipelineBoardView: React.FC<PipelineBoardViewProps> = ({
                             </button>
                             <button
                               type="button"
+                              onClick={() => onOpenDeliverableForDeal(deal)}
+                              title="Deliverable & Full Receipt PDF"
+                              className="rounded-md border border-[#D4DAEC] p-1.5 text-[#3B4CCA] hover:bg-[#EEF0FA]"
+                            >
+                              <FileText className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => onEditDeal(deal)}
                               title="Edit Deal"
                               className="rounded-md border border-[#D4DAEC] p-1.5 text-[#434C70] hover:bg-[#F5F6FA]"
                             >
                               <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteDeal(deal.id)}
+                              title="Delete Deal"
+                              className="rounded-md border border-[#D4DAEC] p-1.5 text-[#5B6489] hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         </td>

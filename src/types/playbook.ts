@@ -67,5 +67,6 @@ export interface ClientDeal {
 export interface AgencySettings {
   agencyName: string;
   pochiOrTill: string;
+  agencyWhatsapp: string;
   demoUrl: string;
 }

@@ -24,17 +24,12 @@ export const PaymentsJarsView: React.FC<PaymentsJarsViewProps> = ({ deals }) => 
   const [calcDomainMode, setCalcDomainMode] = useState<'co_ke' | 'com'>('com');
   const [calcUpcharge, setCalcUpcharge] = useState<boolean>(false);
 
-  const [avgOrderKes, setAvgOrderKes] = useState<number>(2500);
-  const [monthlyOrders, setMonthlyOrders] = useState<number>(80);
+  const [avgOrderKes, setAvgOrderKes] = useState<number>(0);
+  const [monthlyOrders, setMonthlyOrders] = useState<number>(0);
   const [cardSharePct, setCardSharePct] = useState<number>(15);
   const [timelineTab, setTimelineTab] = useState<'paystack' | 'daraja_a' | 'daraja_b'>('paystack');
 
-  const [complianceChecks, setComplianceChecks] = useState<Record<number, boolean>>({
-    0: true,
-    1: true,
-    2: false,
-    3: false,
-  });
+  const [complianceChecks, setComplianceChecks] = useState<Record<number, boolean>>({});
 
   const calcTier = useMemo(
     () => TIERS.find((t) => t.id === calcTierId) ?? TIERS[4],
@@ -687,10 +682,10 @@ export const PaymentsJarsView: React.FC<PaymentsJarsViewProps> = ({ deals }) => 
               </label>
               <input
                 type="number"
-                min={100}
+                min={0}
                 step={100}
                 value={avgOrderKes}
-                onChange={(e) => setAvgOrderKes(Math.max(100, Number(e.target.value)))}
+                onChange={(e) => setAvgOrderKes(Math.max(0, Number(e.target.value)))}
                 className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] bg-white px-3 py-2 font-mono text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
               />
             </div>
@@ -700,10 +695,10 @@ export const PaymentsJarsView: React.FC<PaymentsJarsViewProps> = ({ deals }) => 
               </label>
               <input
                 type="number"
-                min={1}
+                min={0}
                 step={5}
                 value={monthlyOrders}
-                onChange={(e) => setMonthlyOrders(Math.max(1, Number(e.target.value)))}
+                onChange={(e) => setMonthlyOrders(Math.max(0, Number(e.target.value)))}
                 className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] bg-white px-3 py-2 font-mono text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
               />
             </div>
