@@ -989,6 +989,35 @@ ${tier.features.map((f) => `• ${f}`).join('\n')}
           </table>
         </div>
       </section>
+
+      <section className="rounded-2xl border border-[#DFE3F0] bg-[#F9FAFD] p-6 space-y-3">
+        <div className="text-xs font-bold uppercase tracking-wider text-[#3B4CCA]">
+          Strict Email Margin Rule · Zoho Default (KES 0/mo)
+        </div>
+        <h3 className="font-editorial text-lg font-semibold text-[#111633]">
+          Never Absorb Google Workspace Costs Out of Agency Fees
+        </h3>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 text-xs text-[#434C70] leading-relaxed">
+          <div className="rounded-xl border border-[#DFE3F0] bg-white p-4 space-y-1">
+            <div className="font-semibold text-[#111633]">1. Default (All Tiers 2–7): Zoho Mail</div>
+            <p>
+              Every project defaults strictly to <span className="font-semibold text-[#111633]">Zoho Forever Free (KES 0/mo)</span> so your 85%+ margin stays completely intact.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#DFE3F0] bg-white p-4 space-y-1">
+            <div className="font-semibold text-[#111633]">2. Wants Gmail Interface Free? Cloudflare Routing</div>
+            <p>
+              If a client prefers checking mail in Gmail at <span className="font-semibold text-[#111633]">KES 0/mo</span>, forward <span className="font-mono">hello@domain</span> via Cloudflare Email Routing to their personal <span className="font-mono">@gmail.com</span>.
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#DFE3F0] bg-white p-4 space-y-1">
+            <div className="font-semibold text-[#111633]">3. Insists on Google Workspace? Client Card</div>
+            <p>
+              At ~USD $7/user/mo (~KES 10,800+/yr per inbox), Google Workspace quickly exceeds package profit. Put recurring Google billing on the <span className="font-semibold text-[#111633]">client&rsquo;s own card</span> + optional setup fee (+KES 1,500–2,500).
+            </p>
+          </div>
+        </div>
+      </section>
         </>
       )}
 

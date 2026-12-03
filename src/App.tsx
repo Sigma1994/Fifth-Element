@@ -237,7 +237,7 @@ export default function App() {
       businessName: deal.businessName,
       phone: deal.phone,
       domainType: deal.domainType,
-      upchargeKes: deal.customDomainUpchargeKes,
+      upchargeKes: deal.customDomainUpchargeKes + (deal.emailUpchargeKes ?? 0),
     });
     setActiveTab('whatsapp');
   };

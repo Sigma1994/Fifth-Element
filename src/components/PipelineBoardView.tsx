@@ -93,7 +93,7 @@ export const PipelineBoardView: React.FC<PipelineBoardViewProps> = ({
       const fin = getTierFinancials(
         tier,
         deal.domainType,
-        deal.customDomainUpchargeKes
+        deal.customDomainUpchargeKes + (deal.emailUpchargeKes ?? 0)
       );
       totalPipelineKes += fin.clientPrice;
       totalNetProfitKes += fin.netProfit;
@@ -135,7 +135,7 @@ export const PipelineBoardView: React.FC<PipelineBoardViewProps> = ({
     const fin = getTierFinancials(
       tier,
       deal.domainType,
-      deal.customDomainUpchargeKes
+      deal.customDomainUpchargeKes + (deal.emailUpchargeKes ?? 0)
     );
 
     let message = '';
@@ -478,7 +478,7 @@ export const PipelineBoardView: React.FC<PipelineBoardViewProps> = ({
                       const fin = getTierFinancials(
                         tier,
                         deal.domainType,
-                        deal.customDomainUpchargeKes
+                        deal.customDomainUpchargeKes + (deal.emailUpchargeKes ?? 0)
                       );
                       const clockUnlocked = deal.depositCleared && deal.assetsReceived;
                       const canAttachDomain = deal.balanceCleared;
@@ -527,6 +527,20 @@ export const PipelineBoardView: React.FC<PipelineBoardViewProps> = ({
                                   — {deal.clientName}
                                 </span>
                               </h3>
+
+                              {deal.zohoEmails && (
+                                <p className="text-xs font-mono text-[#3B4CCA]">
+                                  {deal.emailProvider === 'google_workspace'
+                                    ? 'Google Workspace (Client-Billed)'
+                                    : deal.emailProvider === 'gmail_routing'
+                                    ? 'Gmail Routing (KES 0/mo)'
+                                    : 'Zoho Mail'}
+                                  : {deal.zohoEmails}
+                                  {deal.emailUpchargeKes && deal.emailUpchargeKes > 0
+                                    ? ` (+${formatKes(deal.emailUpchargeKes)} setup)`
+                                    : ''}
+                                </p>
+                              )}
 
                               {deal.notes && (
                                 <p className="text-xs text-[#525B80]">{deal.notes}</p>
@@ -761,7 +775,7 @@ export const PipelineBoardView: React.FC<PipelineBoardViewProps> = ({
                     const fin = getTierFinancials(
                       tier,
                       deal.domainType,
-                      deal.customDomainUpchargeKes
+                      deal.customDomainUpchargeKes + (deal.emailUpchargeKes ?? 0)
                     );
                     const stageObj =
                       PIPELINE_STAGES.find((s) => s.id === deal.stage) ??

@@ -61,6 +61,7 @@ export const WhatsAppReceiptsView: React.FC<WhatsAppReceiptsViewProps> = ({
   const [clientPhone, setClientPhone] = useState<string>('');
   const [domainMode, setDomainMode] = useState<'co_ke' | 'com'>('co_ke');
   const [t1ComUpcharge, setT1ComUpcharge] = useState<boolean>(false);
+  const [extraUpchargeKes, setExtraUpchargeKes] = useState<number>(0);
   const [deliveryEta, setDeliveryEta] = useState<string>('');
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const [domainName, setDomainName] = useState<string>('');
@@ -72,7 +73,13 @@ export const WhatsAppReceiptsView: React.FC<WhatsAppReceiptsViewProps> = ({
     if (prefilledReceipt.businessName) setBusinessName(prefilledReceipt.businessName);
     if (prefilledReceipt.phone) setClientPhone(prefilledReceipt.phone);
     setDomainMode(prefilledReceipt.domainType);
-    setT1ComUpcharge(prefilledReceipt.upchargeKes > 0);
+    if (prefilledReceipt.tierId === 1) {
+      setT1ComUpcharge(prefilledReceipt.upchargeKes > 0);
+      setExtraUpchargeKes(0);
+    } else {
+      setT1ComUpcharge(false);
+      setExtraUpchargeKes(prefilledReceipt.upchargeKes);
+    }
     const tier = TIERS.find((t) => t.id === prefilledReceipt.tierId);
     if (tier) {
       setDeliveryEta(`${tier.deliveryLabel} from now`);
@@ -86,9 +93,11 @@ export const WhatsAppReceiptsView: React.FC<WhatsAppReceiptsViewProps> = ({
   );
 
   const financials = useMemo(() => {
-    const upcharge = receiptTier.id === 1 && t1ComUpcharge ? 1000 : 0;
+    const upcharge =
+      (receiptTier.id === 1 && t1ComUpcharge ? 1000 : 0) +
+      (receiptTier.id >= 2 ? extraUpchargeKes : 0);
     return getTierFinancials(receiptTier, domainMode, upcharge);
-  }, [receiptTier, domainMode, t1ComUpcharge]);
+  }, [receiptTier, domainMode, t1ComUpcharge, extraUpchargeKes]);
 
   const clientDisplay = useMemo(
     () => [clientName.trim(), businessName.trim()].filter(Boolean).join(' / '),
@@ -181,7 +190,8 @@ ${lines.join('\n')}`;
     setBusinessName(deal.businessName);
     setClientPhone(deal.phone);
     setDomainMode(deal.domainType);
-    setT1ComUpcharge(deal.customDomainUpchargeKes > 0);
+    setT1ComUpcharge(deal.tierId === 1 && deal.customDomainUpchargeKes > 0);
+    setExtraUpchargeKes(deal.emailUpchargeKes ?? 0);
     setPreviewUrl(deal.previewUrl);
     setDomainName(deal.domainName);
     const tier = TIERS.find((t) => t.id === deal.tierId);
@@ -420,6 +430,7 @@ ${lines.join('\n')}`;
                       setDeliveryEta(`${found.deliveryLabel} from now`);
                       setDomainMode(found.defaultDomainMode);
                       if (next !== 1) setT1ComUpcharge(false);
+                      if (next < 2) setExtraUpchargeKes(0);
                     }
                   }}
                   className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] bg-white px-3 py-2 text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"

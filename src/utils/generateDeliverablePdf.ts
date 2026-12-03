@@ -27,6 +27,11 @@ export interface DeliverablePdfPayload {
   googleServicesStatus: string;
   renewalDate: string;
   systemNotes: string;
+  emailGuideProvider: 'none' | 'zoho' | 'google_workspace' | 'gmail_routing';
+  zohoAdminEmail: string;
+  zohoLoginUrl: string;
+  zohoCredentialNote: string;
+  zohoDnsStatus: string;
 }
 
 export function generateDeliverablePdf(data: DeliverablePdfPayload): void {
@@ -157,11 +162,11 @@ export function generateDeliverablePdf(data: DeliverablePdfPayload): void {
     ['Live Website URL', data.liveDomain ? `https://${data.liveDomain.replace(/^https?:\/\//, '')} (Strict SSL Active)` : 'Custom domain pending DNS propagation'],
     ['Cloudflare Preview URL', data.stagingUrl ? `https://${data.stagingUrl.replace(/^https?:\/\//, '')}` : 'Deployed on Cloudflare Workers/Pages'],
     ['Technology Stack', data.tier.stackSummary],
-    ['Branded Company Emails', data.brandedEmails || 'Not included in Tier 1 (Zoho Mail $0/mo tier on T2+)'],
+    ['Branded Company Emails', data.brandedEmails || 'Not included in Tier 1 (Zoho Mail KES 0/mo on T2+)'],
     ['Admin / Member Portal', data.adminOrPortalUrl || (data.tier.track === 'B' ? '/admin configured' : 'Static architecture (zero backend maintenance)')],
     ['Payment Gateway Setup', data.paymentGatewayLabel],
     ['SEO & Google Indexing', data.googleServicesStatus],
-    ['Domain Renewal Alert', data.renewalDate ? `${data.renewalDate} (11-month reminder · ~KES 1,500–1,700/yr)` : '11 months from launch (~KES 1,500–1,700/yr)'],
+    ['Domain Renewal Alert', data.renewalDate ? `${data.renewalDate} (11-month reminder · ~KES 1,500-1,700/yr)` : '11 months from launch (~KES 1,500-1,700/yr)'],
   ];
 
   doc.setDrawColor(223, 227, 240);
@@ -229,12 +234,121 @@ export function generateDeliverablePdf(data: DeliverablePdfPayload): void {
     y += 4;
   }
 
-  // Section 4: Official Full Payment Receipt (KES)
+  // Section 4 (Optional): Branded Email Client Setup & Usage Guide
+  const hasEmailGuide = data.emailGuideProvider !== 'none';
+  const receiptSectionNum = hasEmailGuide ? 4 : 3;
+
+  if (hasEmailGuide) {
+    y = ensureSpace(74, y);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(17, 22, 51);
+
+    const sectionTitle =
+      data.emailGuideProvider === 'google_workspace'
+        ? '3. Google Workspace (Gmail) Access & Billing Guide'
+        : data.emailGuideProvider === 'gmail_routing'
+        ? '3. Branded Email -> Gmail Routing Guide (KES 0/Month)'
+        : '3. Zoho Mail Client Access & Usage Guide (KES 0/Month)';
+    doc.text(sectionTitle, margin, y);
+    y += 4.5;
+
+    const emailMetaRows: [string, string][] =
+      data.emailGuideProvider === 'google_workspace'
+        ? [
+            ['Workspace Email(s)', data.brandedEmails || 'hello@yourdomain.co.ke'],
+            ['Google Admin Login', data.zohoAdminEmail || 'Same as primary Workspace inbox'],
+            ['Gmail Login URL', `${data.zohoLoginUrl || 'https://mail.google.com'} (Workspace Admin: admin.google.com)`],
+            ['Mobile App', 'Gmail App (Google Play / Apple App Store)'],
+            ['Password & Login', data.zohoCredentialNote || 'Initial password sent via WhatsApp - change on first login'],
+            ['Billing & DNS Health', data.zohoDnsStatus || 'Client-billed Google Workspace (~$6-$7/user/mo) · MX, SPF & DKIM active'],
+          ]
+        : data.emailGuideProvider === 'gmail_routing'
+        ? [
+            ['Branded Alias(es)', data.brandedEmails || 'hello@yourdomain.co.ke'],
+            ['Target Gmail Inbox', data.zohoAdminEmail || 'Client personal @gmail.com'],
+            ['Inbox Login URL', `${data.zohoLoginUrl || 'https://mail.google.com'} (Use regular Gmail)`],
+            ['Mobile App (Free)', 'Gmail App on Android / iOS'],
+            ['Access Rule', data.zohoCredentialNote || 'Incoming mail forwards automatically to your Gmail'],
+            ['Plan & DNS Health', data.zohoDnsStatus || 'Cloudflare Email Routing (KES 0/mo) · MX, SPF & DKIM active'],
+          ]
+        : [
+            ['Branded Email(s)', data.brandedEmails || 'hello@yourdomain.co.ke'],
+            ['Super Admin Login', data.zohoAdminEmail || 'Same as primary branded inbox'],
+            ['Webmail Login URL', `${data.zohoLoginUrl || 'https://mail.zoho.com'} (Bookmark for PC/Browser)`],
+            ['Mobile App (Free)', 'Download "Zoho Mail" on Google Play or Apple App Store'],
+            ['Password & Login', data.zohoCredentialNote || 'Sent via WhatsApp - change on first login'],
+            ['Plan & DNS Health', data.zohoDnsStatus || 'Zoho Forever Free (KES 0/mo) · MX, SPF & DKIM active'],
+          ];
+
+    doc.setDrawColor(223, 227, 240);
+    emailMetaRows.forEach(([label, val], idx) => {
+      y = ensureSpace(9, y);
+      const rowH = 8;
+      if (idx % 2 === 0) {
+        doc.setFillColor(238, 240, 250);
+      } else {
+        doc.setFillColor(255, 255, 255);
+      }
+      doc.rect(margin, y, contentWidth, rowH, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.2);
+      doc.setTextColor(59, 76, 202);
+      doc.text(label, margin + 3, y + 5.4);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.2);
+      doc.setTextColor(17, 22, 51);
+      const line = doc.splitTextToSize(val, contentWidth - 48);
+      doc.text(line[0] || '', margin + 45, y + 5.4);
+      y += rowH;
+    });
+
+    y += 4.5;
+
+    const guideSteps =
+      data.emailGuideProvider === 'google_workspace'
+        ? [
+            `1. First Sign-In & 2-Step Security: Open ${data.zohoLoginUrl || 'https://mail.google.com'} or the Gmail app. Sign in with your branded email and initial password, then change your password and enable 2-Step Verification.`,
+            '2. Client Billing Responsibility (Important): Your Google Workspace subscription (~USD $6-$7/user/month) is billed directly by Google to your own payment method at admin.google.com -> Billing. Keeping a valid card on file prevents inbox suspension.',
+            '3. Team Management & Signatures: Add or suspend staff mailboxes inside admin.google.com -> Directory -> Users. Set your company signature in Gmail Settings -> See all settings.',
+            '4. DNS Protection: Do not alter or delete your Cloudflare MX, SPF, or DKIM DNS records, as these keep your emails out of customer Spam folders.',
+          ]
+        : data.emailGuideProvider === 'gmail_routing'
+        ? [
+            `1. Checking Mail in Gmail: All emails sent to your branded address(es) forward straight into your Gmail inbox (${data.zohoAdminEmail || 'your @gmail.com'}). Check ${data.zohoLoginUrl || 'https://mail.google.com'} or the Gmail app as normal.`,
+            '2. Cost Rule (KES 0/Month): Cloudflare Email Routing carries zero monthly fees for receiving mail at your custom domain.',
+            '3. Replying From Your Branded Address: By default, replies come from your @gmail.com address unless "Send mail as" SMTP is configured in Gmail Settings -> Accounts and Import.',
+            '4. DNS Protection: Leave Cloudflare Email Routing MX and TXT records unchanged so incoming inquiries always arrive without delay.',
+          ]
+        : [
+            `1. First Sign-In & Password Change: Open ${data.zohoLoginUrl || 'https://mail.zoho.com'} or the Zoho Mail app. Sign in with your new branded email address and initial password, then immediately open Profile -> My Account -> Security -> Change Password and enable 2FA.`,
+            '2. Free Plan Access Rule (Important): Zoho Forever Free (KES 0/month, 5GB per inbox) works via Webmail and the official Zoho Mail Mobile App. External IMAP/POP apps like Outlook require a paid Zoho upgrade, so use Webmail or the Zoho Mail app.',
+            '3. Website Leads & Signatures: Inquiries from your website form deliver directly to your Zoho inbox. Add your business signature under Zoho Settings -> Signatures and always reply from Zoho so clients see your official domain.',
+            '4. Admin & DNS Protection: Manage team passwords at mailadmin.zoho.com. Do not edit or delete your Cloudflare MX, SPF, or DKIM DNS records, as these keep your outgoing emails out of customer Spam folders.',
+          ];
+
+    guideSteps.forEach((stepText) => {
+      const wrapped = doc.splitTextToSize(stepText, contentWidth - 6);
+      const boxStepH = wrapped.length * 4.2 + 2;
+      y = ensureSpace(boxStepH + 1, y);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.2);
+      doc.setTextColor(42, 50, 86);
+      doc.text(wrapped, margin + 2, y);
+      y += boxStepH;
+    });
+
+    y += 5;
+  }
+
+  // Section 5: Official Full Payment Receipt (KES)
   y = ensureSpace(62, y);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(17, 22, 51);
-  doc.text('3. Official Full Payment Receipt (KES)', margin, y);
+  doc.text(`${receiptSectionNum}. Official Full Payment Receipt (KES)`, margin, y);
   y += 4;
 
   // Table header

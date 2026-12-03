@@ -8,6 +8,7 @@ import {
   Sparkles,
   Wand2,
   Plus,
+  Mail,
 } from 'lucide-react';
 import { TIERS, formatKes, getTierFinancials } from '../data/playbook';
 import { AgencySettings, ClientDeal } from '../types/playbook';
@@ -51,6 +52,17 @@ export const DeliverablePdfView: React.FC<DeliverablePdfViewProps> = ({
   const [googleServicesStatus, setGoogleServicesStatus] = useState<string>('');
   const [renewalDate, setRenewalDate] = useState<string>('');
   const [systemNotes, setSystemNotes] = useState<string>('');
+  const [emailGuideProvider, setEmailGuideProvider] = useState<
+    'none' | 'zoho' | 'google_workspace' | 'gmail_routing'
+  >('none');
+  const [zohoAdminEmail, setZohoAdminEmail] = useState<string>('');
+  const [zohoLoginUrl, setZohoLoginUrl] = useState<string>('https://mail.zoho.com');
+  const [zohoCredentialNote, setZohoCredentialNote] = useState<string>(
+    'Initial password sent separately via WhatsApp — change on first sign-in'
+  );
+  const [zohoDnsStatus, setZohoDnsStatus] = useState<string>(
+    'Zoho Forever Free Plan (KES 0/mo) · Cloudflare MX, SPF & DKIM verified'
+  );
 
   const [depositAmountKes, setDepositAmountKes] = useState<number>(0);
   const [depositMpesaRef, setDepositMpesaRef] = useState<string>('');
@@ -62,18 +74,46 @@ export const DeliverablePdfView: React.FC<DeliverablePdfViewProps> = ({
   const [downloadedFeedback, setDownloadedFeedback] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
 
+  const getDefaultsForProvider = (
+    provider: 'none' | 'zoho' | 'google_workspace' | 'gmail_routing'
+  ) => {
+    if (provider === 'google_workspace') {
+      return {
+        loginUrl: 'https://mail.google.com',
+        credentialNote:
+          'Initial Workspace password sent via WhatsApp — change on first login at mail.google.com',
+        dnsStatus:
+          'Google Workspace (Billed directly to client card ~$6-$7/user/mo) · Cloudflare MX, SPF & DKIM active',
+      };
+    }
+    if (provider === 'gmail_routing') {
+      return {
+        loginUrl: 'https://mail.google.com',
+        credentialNote:
+          'Incoming branded mail forwards automatically to your target @gmail.com inbox',
+        dnsStatus:
+          'Cloudflare Email Routing (KES 0/mo) · Forwarding, SPF & DKIM active',
+      };
+    }
+    return {
+      loginUrl: 'https://mail.zoho.com',
+      credentialNote:
+        'Initial password sent separately via WhatsApp — change on first sign-in',
+      dnsStatus:
+        'Zoho Forever Free Plan (KES 0/mo) · Cloudflare MX, SPF & DKIM verified',
+    };
+  };
+
   const loadFromDeal = (deal: ClientDeal) => {
     const tier = TIERS.find((t) => t.id === deal.tierId) ?? TIERS[0];
-    const fin = getTierFinancials(
-      tier,
-      deal.domainType,
-      deal.customDomainUpchargeKes
-    );
+    const totalUpcharge =
+      deal.customDomainUpchargeKes + (deal.emailUpchargeKes ?? 0);
+    const fin = getTierFinancials(tier, deal.domainType, totalUpcharge);
 
     setSelectedDealId(deal.id);
     setTierId(deal.tierId);
     setDomainType(deal.domainType);
-    setUpchargeKes(deal.customDomainUpchargeKes);
+    setUpchargeKes(totalUpcharge);
     setClientName(deal.clientName);
     setBusinessName(deal.businessName);
     setClientPhone(deal.phone);
@@ -81,16 +121,34 @@ export const DeliverablePdfView: React.FC<DeliverablePdfViewProps> = ({
     setStagingUrl(deal.previewUrl || 'preview.workers.dev');
 
     const slug = (deal.domainName || 'yourbusiness.co.ke').replace(/^https?:\/\//, '');
-    if (tier.id === 1) {
+    const resolvedProvider: 'none' | 'zoho' | 'google_workspace' | 'gmail_routing' =
+      deal.emailProvider ??
+      (tier.id === 1 && !deal.zohoEmails ? 'none' : 'zoho');
+    const defaults = getDefaultsForProvider(resolvedProvider);
+
+    if (resolvedProvider === 'none') {
       setBrandedEmails('Not included in Tier 1 (Click-to-WhatsApp CTA active)');
-    } else if (tier.id === 2) {
-      setBrandedEmails(`hello@${slug} (Zoho Mail · 1 inbox)`);
-    } else if (tier.id <= 6) {
-      setBrandedEmails(`hello@${slug}, bookings@${slug}, info@${slug} (Zoho Mail · 3 inboxes)`);
+      setZohoAdminEmail('');
+      setEmailGuideProvider('none');
     } else {
-      setBrandedEmails(
-        `hello@${slug}, support@${slug}, admin@${slug}, billing@${slug}, info@${slug} (5 inboxes)`
-      );
+      const platformLabel =
+        resolvedProvider === 'google_workspace'
+          ? 'Google Workspace'
+          : resolvedProvider === 'gmail_routing'
+          ? 'Gmail Routing'
+          : 'Zoho Mail';
+      const fallbackEmails =
+        tier.id === 2
+          ? `hello@${slug} (${platformLabel} · 1 inbox)`
+          : tier.id <= 6
+          ? `hello@${slug}, bookings@${slug}, info@${slug} (${platformLabel} · 3 inboxes)`
+          : `hello@${slug}, support@${slug}, admin@${slug}, billing@${slug}, info@${slug} (${platformLabel} · 5 inboxes)`;
+      setBrandedEmails(deal.zohoEmails?.trim() || fallbackEmails);
+      setZohoAdminEmail(deal.zohoAdminEmail?.trim() || (resolvedProvider === 'gmail_routing' ? '' : `hello@${slug}`));
+      setZohoLoginUrl(deal.zohoLoginUrl?.trim() || defaults.loginUrl);
+      setZohoCredentialNote(defaults.credentialNote);
+      setZohoDnsStatus(deal.zohoNotes?.trim() || defaults.dnsStatus);
+      setEmailGuideProvider(resolvedProvider);
     }
 
     if (tier.id === 5) {
@@ -160,16 +218,43 @@ export const DeliverablePdfView: React.FC<DeliverablePdfViewProps> = ({
 
   const handleAutoFillTierDefaults = () => {
     const slug = (liveDomain || 'yourbusiness.co.ke').replace(/^https?:\/\//, '');
+    const targetProvider =
+      activeTier.id >= 2
+        ? emailGuideProvider === 'none'
+          ? 'zoho'
+          : emailGuideProvider
+        : 'none';
+    const platformLabel =
+      targetProvider === 'google_workspace'
+        ? 'Google Workspace'
+        : targetProvider === 'gmail_routing'
+        ? 'Gmail Routing'
+        : 'Zoho Mail';
+
     if (activeTier.id === 1) {
       setBrandedEmails('Not included in Tier 1 (Click-to-WhatsApp CTA active)');
+      setZohoAdminEmail('');
+      setEmailGuideProvider('none');
     } else if (activeTier.id === 2) {
-      setBrandedEmails(`hello@${slug} (Zoho Mail · 1 inbox)`);
+      setBrandedEmails(`hello@${slug} (${platformLabel} · 1 inbox)`);
+      if (targetProvider !== 'gmail_routing') setZohoAdminEmail(`hello@${slug}`);
+      setEmailGuideProvider(targetProvider);
     } else if (activeTier.id <= 6) {
-      setBrandedEmails(`hello@${slug}, bookings@${slug}, info@${slug} (Zoho Mail · 3 inboxes)`);
+      setBrandedEmails(`hello@${slug}, bookings@${slug}, info@${slug} (${platformLabel} · 3 inboxes)`);
+      if (targetProvider !== 'gmail_routing') setZohoAdminEmail(`hello@${slug}`);
+      setEmailGuideProvider(targetProvider);
     } else {
       setBrandedEmails(
-        `hello@${slug}, support@${slug}, admin@${slug}, billing@${slug}, info@${slug} (5 inboxes)`
+        `hello@${slug}, support@${slug}, admin@${slug}, billing@${slug}, info@${slug} (${platformLabel} · 5 inboxes)`
       );
+      if (targetProvider !== 'gmail_routing') setZohoAdminEmail(`admin@${slug}`);
+      setEmailGuideProvider(targetProvider);
+    }
+    if (targetProvider !== 'none') {
+      const defaults = getDefaultsForProvider(targetProvider);
+      setZohoLoginUrl(defaults.loginUrl);
+      setZohoCredentialNote(defaults.credentialNote);
+      setZohoDnsStatus(defaults.dnsStatus);
     }
 
     if (activeTier.id === 5) {
@@ -238,6 +323,11 @@ export const DeliverablePdfView: React.FC<DeliverablePdfViewProps> = ({
       googleServicesStatus,
       renewalDate,
       systemNotes,
+      emailGuideProvider,
+      zohoAdminEmail,
+      zohoLoginUrl,
+      zohoCredentialNote,
+      zohoDnsStatus,
     });
     setDownloadedFeedback(true);
     setTimeout(() => setDownloadedFeedback(false), 2400);
@@ -435,6 +525,9 @@ Your official PDF Deliverable & Full Payment Receipt is attached above. Thank yo
                     const t = TIERS.find((item) => item.id === id) ?? TIERS[0];
                     setDomainType(t.defaultDomainMode);
                     setUpchargeKes(0);
+                    setEmailGuideProvider((cur) =>
+                      id >= 2 ? (cur === 'none' ? 'zoho' : cur) : 'none'
+                    );
                   }}
                   className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] bg-white px-3 py-2 text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
                 >
@@ -552,8 +645,124 @@ Your official PDF Deliverable & Full Payment Receipt is attached above. Thank yo
           </section>
 
           <section className="rounded-2xl border border-[#DFE3F0] bg-white p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EBEEF6] pb-3">
+              <div className="flex items-center gap-2">
+                <Mail className="h-4 w-4 text-[#3B4CCA]" />
+                <h2 className="font-editorial text-lg font-semibold text-[#111633]">
+                  3. Branded Email Client Guide (Zoho Strict Default)
+                </h2>
+              </div>
+              <select
+                aria-label="Branded Email Client Guide Mode"
+                value={emailGuideProvider}
+                onChange={(e) => {
+                  const next = e.target.value as
+                    | 'none'
+                    | 'zoho'
+                    | 'google_workspace'
+                    | 'gmail_routing';
+                  setEmailGuideProvider(next);
+                  const defaults = getDefaultsForProvider(next);
+                  setZohoLoginUrl(defaults.loginUrl);
+                  setZohoCredentialNote(defaults.credentialNote);
+                  setZohoDnsStatus(defaults.dnsStatus);
+                }}
+                className="rounded-lg border border-[#D4DAEC] bg-[#F5F6FA] px-3 py-1.5 text-xs font-semibold text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+              >
+                <option value="zoho">Zoho Mail (Strict Default · KES 0/mo)</option>
+                <option value="gmail_routing">Cloudflare -&gt; Gmail Routing (KES 0/mo)</option>
+                <option value="google_workspace">Google Workspace (Client-Billed · On Request)</option>
+                <option value="none">None (Tier 1 / Omit Guide)</option>
+              </select>
+            </div>
+
+            {emailGuideProvider !== 'none' ? (
+              <div className="space-y-4">
+                <p className="text-xs text-[#5B6489]">
+                  Auto-filled from <span className="font-semibold text-[#111633]">Client Pipeline -&gt; Edit Deal (Branded Email Setup)</span>. Default is strictly <span className="font-semibold text-[#111633]">Zoho Mail (KES 0/mo)</span> unless the client requested Gmail.
+                </p>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-[#2A3256]">
+                      {emailGuideProvider === 'gmail_routing'
+                        ? 'Branded Email Alias(es) Created'
+                        : emailGuideProvider === 'google_workspace'
+                        ? 'Google Workspace Email Address(es)'
+                        : 'Created Zoho Email Address(es)'}
+                    </label>
+                    <input
+                      type="text"
+                      value={brandedEmails}
+                      onChange={(e) => setBrandedEmails(e.target.value)}
+                      placeholder="e.g. hello@clientdomain.co.ke, info@clientdomain.co.ke"
+                      className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 font-mono text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#2A3256]">
+                      {emailGuideProvider === 'gmail_routing'
+                        ? 'Target Personal Gmail Inbox'
+                        : emailGuideProvider === 'google_workspace'
+                        ? 'Google Workspace Admin Login'
+                        : 'Zoho Super Admin Login'}
+                    </label>
+                    <input
+                      type="text"
+                      value={zohoAdminEmail}
+                      onChange={(e) => setZohoAdminEmail(e.target.value)}
+                      placeholder={
+                        emailGuideProvider === 'gmail_routing'
+                          ? 'e.g. businessname@gmail.com'
+                          : 'e.g. hello@clientdomain.co.ke'
+                      }
+                      className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 font-mono text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#2A3256]">
+                      Webmail Login URL
+                    </label>
+                    <input
+                      type="text"
+                      value={zohoLoginUrl}
+                      onChange={(e) => setZohoLoginUrl(e.target.value)}
+                      className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 font-mono text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-[#2A3256]">
+                      Plan, Billing &amp; DNS Status
+                    </label>
+                    <input
+                      type="text"
+                      value={zohoDnsStatus}
+                      onChange={(e) => setZohoDnsStatus(e.target.value)}
+                      className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-[#2A3256]">
+                      Login Password / Security Instruction
+                    </label>
+                    <input
+                      type="text"
+                      value={zohoCredentialNote}
+                      onChange={(e) => setZohoCredentialNote(e.target.value)}
+                      className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-[#5B6489]">
+                Disabled (Tier 1 does not include custom email). Select Zoho Mail above if this client upgraded to branded email.
+              </p>
+            )}
+          </section>
+
+          <section className="rounded-2xl border border-[#DFE3F0] bg-white p-6 space-y-4">
             <h2 className="font-editorial text-lg font-semibold text-[#111633] border-b border-[#EBEEF6] pb-3">
-              3. Full Payment M-Pesa Receipt Ledger
+              {emailGuideProvider !== 'none' ? '4.' : '3.'} Full Payment M-Pesa Receipt Ledger
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -750,10 +959,110 @@ Your official PDF Deliverable & Full Payment Receipt is attached above. Thank yo
                 )}
               </div>
 
+              {/* Branded Email Client Access & Usage Guide */}
+              {emailGuideProvider !== 'none' && (
+                <div className="space-y-2.5">
+                  <div className="font-bold text-[#111633] text-xs">
+                    {emailGuideProvider === 'google_workspace'
+                      ? '3. Google Workspace (Gmail) Access & Billing Guide'
+                      : emailGuideProvider === 'gmail_routing'
+                      ? '3. Branded Email -> Gmail Routing Guide (KES 0/Month)'
+                      : '3. Zoho Mail Client Access & Usage Guide (KES 0/Month)'}
+                  </div>
+                  <div className="divide-y divide-[#EBEEF6] rounded-lg border border-[#DFE3F0] overflow-hidden">
+                    {(emailGuideProvider === 'google_workspace'
+                      ? [
+                          ['Workspace Email(s)', brandedEmails || 'hello@yourdomain.co.ke'],
+                          ['Google Admin Login', zohoAdminEmail || 'Same as primary Workspace inbox'],
+                          ['Gmail Web Access', `${zohoLoginUrl || 'https://mail.google.com'} (Admin: admin.google.com)`],
+                          ['Mobile App', 'Gmail App (Google Play / Apple App Store)'],
+                          ['Password', zohoCredentialNote],
+                          ['Billing & DNS', zohoDnsStatus],
+                        ]
+                      : emailGuideProvider === 'gmail_routing'
+                      ? [
+                          ['Branded Alias(es)', brandedEmails || 'hello@yourdomain.co.ke'],
+                          ['Target Gmail Inbox', zohoAdminEmail || 'Client personal @gmail.com'],
+                          ['Inbox Web Access', `${zohoLoginUrl || 'https://mail.google.com'} (Regular Gmail)`],
+                          ['Mobile App', 'Gmail App (Google Play / Apple App Store)'],
+                          ['Routing Rule', zohoCredentialNote],
+                          ['DNS & Plan', zohoDnsStatus],
+                        ]
+                      : [
+                          ['Branded Email(s)', brandedEmails || 'hello@yourdomain.co.ke'],
+                          ['Super Admin Login', zohoAdminEmail || 'Same as primary inbox'],
+                          ['Webmail (PC)', `${zohoLoginUrl || 'https://mail.zoho.com'} (Bookmark for browser)`],
+                          ['Mobile App', 'Zoho Mail App (Google Play / Apple App Store)'],
+                          ['Password', zohoCredentialNote],
+                          ['DNS & Plan', zohoDnsStatus],
+                        ]
+                    ).map(([k, v], i) => (
+                      <div
+                        key={k}
+                        className={`grid grid-cols-12 px-3 py-1.5 gap-2 ${
+                          i % 2 === 0 ? 'bg-[#EEF0FA]/60' : 'bg-white'
+                        }`}
+                      >
+                        <span className="col-span-4 font-semibold text-[#3B4CCA]">{k}</span>
+                        <span className="col-span-8 text-[#111633] break-words">{v}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {emailGuideProvider === 'google_workspace' ? (
+                    <ol className="space-y-1.5 rounded-lg border border-[#DFE3F0] bg-[#F9FAFD] p-3 text-[11px] text-[#2A3256] leading-relaxed">
+                      <li>
+                        <span className="font-semibold text-[#111633]">1. First Sign-In &amp; Security:</span> Open{' '}
+                        <span className="font-mono">{zohoLoginUrl || 'https://mail.google.com'}</span> or the Gmail app, sign in with your branded email, then update your password and enable 2-Step Verification.
+                      </li>
+                      <li>
+                        <span className="font-semibold text-[#111633]">2. Client Billing Ownership:</span> Your Google Workspace plan (~USD $6–$7/user/month) is billed directly by Google to your own payment method under <span className="font-mono">admin.google.com -&gt; Billing</span>.
+                      </li>
+                      <li>
+                        <span className="font-semibold text-[#111633]">3. Team Users &amp; Signatures:</span> Manage staff mailboxes at <span className="font-mono">admin.google.com</span> and configure email signatures in Gmail Settings.
+                      </li>
+                      <li>
+                        <span className="font-semibold text-[#111633]">4. DNS Protection:</span> Leave Cloudflare MX, SPF &amp; DKIM records unchanged so emails avoid Spam.
+                      </li>
+                    </ol>
+                  ) : emailGuideProvider === 'gmail_routing' ? (
+                    <ol className="space-y-1.5 rounded-lg border border-[#DFE3F0] bg-[#F9FAFD] p-3 text-[11px] text-[#2A3256] leading-relaxed">
+                      <li>
+                        <span className="font-semibold text-[#111633]">1. Checking Mail in Gmail:</span> All messages sent to your branded domain address(es) forward automatically into <span className="font-mono">{zohoAdminEmail || 'your @gmail.com'}</span>.
+                      </li>
+                      <li>
+                        <span className="font-semibold text-[#111633]">2. Zero Monthly Fee:</span> Cloudflare Email Routing receives branded domain mail into Gmail at <span className="font-semibold">KES 0/month</span>.
+                      </li>
+                      <li>
+                        <span className="font-semibold text-[#111633]">3. Replies:</span> Standard replies go from your <span className="font-mono">@gmail.com</span> address unless Gmail &ldquo;Send mail as&rdquo; SMTP is configured.
+                      </li>
+                      <li>
+                        <span className="font-semibold text-[#111633]">4. DNS Protection:</span> Leave Cloudflare Email Routing MX and TXT records intact so customer inquiries arrive reliably.
+                      </li>
+                    </ol>
+                  ) : (
+                    <ol className="space-y-1.5 rounded-lg border border-[#DFE3F0] bg-[#F9FAFD] p-3 text-[11px] text-[#2A3256] leading-relaxed">
+                      <li>
+                        <span className="font-semibold text-[#111633]">1. First Sign-In &amp; Security:</span> Open{' '}
+                        <span className="font-mono">{zohoLoginUrl || 'https://mail.zoho.com'}</span> or the Zoho Mail app, sign in with your branded email, then update your password under <span className="font-semibold">My Account -&gt; Security</span> and enable 2FA.
+                      </li>
+                      <li>
+                        <span className="font-semibold text-[#111633]">2. Free Plan Access Rule:</span> Zoho Forever Free (KES 0/mo, 5GB/inbox) works via <span className="font-semibold">Webmail</span> and the official <span className="font-semibold">Zoho Mail App</span>. (External IMAP/POP apps like Outlook require a paid Zoho upgrade.)
+                      </li>
+                      <li>
+                        <span className="font-semibold text-[#111633]">3. Website Leads &amp; Signatures:</span> Contact form messages arrive straight in Zoho—add your signature under <span className="font-semibold">Settings -&gt; Signatures</span> and reply from Zoho so clients see your business domain.
+                      </li>
+                      <li>
+                        <span className="font-semibold text-[#111633]">4. Admin &amp; DNS Protection:</span> Manage staff accounts at <span className="font-mono">mailadmin.zoho.com</span>. Leave Cloudflare MX, SPF &amp; DKIM records unchanged so emails avoid Spam.
+                      </li>
+                    </ol>
+                  )}
+                </div>
+              )}
+
               {/* Full Payment Receipt Table */}
               <div>
                 <div className="font-bold text-[#111633] text-xs mb-2">
-                  3. Official Full Payment Receipt (KES)
+                  {emailGuideProvider !== 'none' ? '4.' : '3.'} Official Full Payment Receipt (KES)
                 </div>
                 <div className="rounded-lg border border-[#DFE3F0] overflow-hidden">
                   <div className="grid grid-cols-12 bg-[#0B102B] px-3 py-2 text-[10px] font-bold text-amber-300">

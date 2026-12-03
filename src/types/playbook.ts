@@ -62,6 +62,12 @@ export interface ClientDeal {
   createdAt: string;
   renewalReminderDate: string | null;
   notes: string;
+  zohoEmails?: string;
+  zohoAdminEmail?: string;
+  zohoLoginUrl?: string;
+  zohoNotes?: string;
+  emailProvider?: 'none' | 'zoho' | 'google_workspace' | 'gmail_routing';
+  emailUpchargeKes?: number;
 }
 
 export interface AgencySettings {

@@ -55,7 +55,7 @@ export const PaymentsJarsView: React.FC<PaymentsJarsViewProps> = ({ deals }) => 
       const fin = getTierFinancials(
         tier,
         deal.domainType,
-        deal.customDomainUpchargeKes
+        deal.customDomainUpchargeKes + (deal.emailUpchargeKes ?? 0)
       );
       jar1Total += fin.jar1HardBuild;
       jar2Total += fin.jar2GrowthAd;
@@ -100,6 +100,7 @@ export const PaymentsJarsView: React.FC<PaymentsJarsViewProps> = ({ deals }) => 
     'Agency never links personal M-Pesa, Pochi, or agency Paystack account to a client website.',
     'Only client API Public Key & Secret Key collected and stored in Cloudflare Worker Secrets.',
     'If client uses Direct Safaricom Daraja, written SLA specifies 5-day build completes on Sandbox + live switch on Go-Live approval.',
+    'Zoho Mail (KES 0/mo) is strictly used by default; if a client specifically asks for Google Workspace, recurring billing goes on the client’s own card (never paid out of agency profit).',
   ];
 
   return (

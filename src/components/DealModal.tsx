@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, Trash2 } from 'lucide-react';
+import { X, Trash2, Mail, Wand2 } from 'lucide-react';
 import {
   PIPELINE_STAGES,
   TIERS,
@@ -39,6 +39,14 @@ export const DealModal: React.FC<DealModalProps> = ({
   const [previewUrl, setPreviewUrl] = useState('');
   const [domainName, setDomainName] = useState('');
   const [notes, setNotes] = useState('');
+  const [zohoEmails, setZohoEmails] = useState('');
+  const [zohoAdminEmail, setZohoAdminEmail] = useState('');
+  const [zohoLoginUrl, setZohoLoginUrl] = useState('https://mail.zoho.com');
+  const [zohoNotes, setZohoNotes] = useState('');
+  const [emailProvider, setEmailProvider] = useState<
+    'none' | 'zoho' | 'google_workspace' | 'gmail_routing'
+  >('zoho');
+  const [emailUpchargeKes, setEmailUpchargeKes] = useState<number>(0);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -59,6 +67,14 @@ export const DealModal: React.FC<DealModalProps> = ({
       setPreviewUrl(initialDeal.previewUrl);
       setDomainName(initialDeal.domainName);
       setNotes(initialDeal.notes);
+      setZohoEmails(initialDeal.zohoEmails ?? '');
+      setZohoAdminEmail(initialDeal.zohoAdminEmail ?? '');
+      setZohoLoginUrl(initialDeal.zohoLoginUrl || 'https://mail.zoho.com');
+      setZohoNotes(initialDeal.zohoNotes ?? '');
+      setEmailProvider(
+        initialDeal.emailProvider ?? (initialDeal.tierId >= 2 ? 'zoho' : 'none')
+      );
+      setEmailUpchargeKes(initialDeal.emailUpchargeKes ?? 0);
     } else {
       const selectedTier = TIERS.find((t) => t.id === defaultTierId) ?? TIERS[1];
       setClientName('');
@@ -75,16 +91,25 @@ export const DealModal: React.FC<DealModalProps> = ({
       setPreviewUrl('');
       setDomainName('');
       setNotes('');
+      setZohoEmails('');
+      setZohoAdminEmail('');
+      setZohoLoginUrl('https://mail.zoho.com');
+      setZohoNotes('');
+      setEmailProvider(selectedTier.id >= 2 ? 'zoho' : 'none');
+      setEmailUpchargeKes(0);
     }
   }, [isOpen, initialDeal, defaultTierId]);
 
   if (!isOpen) return null;
 
   const selectedTier = TIERS.find((t) => t.id === tierId) ?? TIERS[0];
+  const domainExtra = tierId === 1 && domainType === 'com' ? customDomainUpchargeKes : 0;
+  const emailExtra =
+    tierId >= 2 && emailProvider === 'google_workspace' ? emailUpchargeKes : 0;
   const liveFin = getTierFinancials(
     selectedTier,
     domainType,
-    tierId === 1 && domainType === 'com' ? customDomainUpchargeKes : 0
+    domainExtra + emailExtra
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -128,8 +153,60 @@ export const DealModal: React.FC<DealModalProps> = ({
       clockStartedAt,
       renewalReminderDate: renewalDate,
       notes: notes.trim(),
+      zohoEmails: zohoEmails.trim(),
+      zohoAdminEmail: zohoAdminEmail.trim(),
+      zohoLoginUrl:
+        zohoLoginUrl.trim() ||
+        (emailProvider === 'google_workspace'
+          ? 'https://mail.google.com'
+          : 'https://mail.zoho.com'),
+      zohoNotes: zohoNotes.trim(),
+      emailProvider: selectedTier.id >= 2 ? emailProvider : 'none',
+      emailUpchargeKes:
+        selectedTier.id >= 2 && emailProvider === 'google_workspace'
+          ? emailUpchargeKes
+          : 0,
     });
     onClose();
+  };
+
+  const handleSuggestZohoFromDomain = () => {
+    const cleanDomain =
+      domainName.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '') ||
+      (domainType === 'co_ke' ? 'yourbusiness.co.ke' : 'yourbusiness.com');
+    if (tierId === 2) {
+      setZohoEmails(`hello@${cleanDomain}`);
+      if (emailProvider !== 'gmail_routing') {
+        setZohoAdminEmail(`hello@${cleanDomain}`);
+      }
+    } else if (tierId >= 3 && tierId <= 6) {
+      setZohoEmails(`hello@${cleanDomain}, bookings@${cleanDomain}, info@${cleanDomain}`);
+      if (emailProvider !== 'gmail_routing') {
+        setZohoAdminEmail(`hello@${cleanDomain}`);
+      }
+    } else if (tierId === 7) {
+      setZohoEmails(
+        `hello@${cleanDomain}, support@${cleanDomain}, admin@${cleanDomain}, billing@${cleanDomain}, info@${cleanDomain}`
+      );
+      if (emailProvider !== 'gmail_routing') {
+        setZohoAdminEmail(`admin@${cleanDomain}`);
+      }
+    }
+    if (!zohoNotes.trim()) {
+      if (emailProvider === 'google_workspace') {
+        setZohoNotes(
+          'Google Workspace (Client-Billed ~$7/user/mo direct to Google) · Cloudflare MX, SPF & DKIM verified.'
+        );
+      } else if (emailProvider === 'gmail_routing') {
+        setZohoNotes(
+          'Cloudflare Email Routing (KES 0/mo) forwarding branded addresses to client Gmail.'
+        );
+      } else {
+        setZohoNotes(
+          'Zoho Forever Free Plan (KES 0/mo) · Cloudflare MX, SPF & DKIM verified.'
+        );
+      }
+    }
   };
 
   return (
@@ -235,6 +312,13 @@ export const DealModal: React.FC<DealModalProps> = ({
                   if (found) {
                     setDomainType(found.defaultDomainMode);
                     setPaymentGateway(found.track === 'B' ? 'paystack' : 'none');
+                    if (nextId < 2) {
+                      setEmailProvider('none');
+                      setEmailUpchargeKes(0);
+                    } else if (emailProvider === 'none') {
+                      setEmailProvider('zoho');
+                      setZohoLoginUrl('https://mail.zoho.com');
+                    }
                   }
                 }}
                 className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] bg-white px-3 py-2 text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
@@ -406,6 +490,140 @@ export const DealModal: React.FC<DealModalProps> = ({
             </label>
           </div>
 
+          {selectedTier.id >= 2 && (
+            <div className="rounded-xl border border-[#DCE0EE] bg-[#F9FAFD] p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#111633]">
+                  <Mail className="h-3.5 w-3.5 text-[#3B4CCA]" />
+                  <span>
+                    Branded Email Setup · Strict Zoho Default ({selectedTier.id === 2 ? '1 inbox' : selectedTier.id <= 6 ? 'Up to 3 inboxes' : 'Up to 5 inboxes'})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSuggestZohoFromDomain}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#D4DAEC] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#3B4CCA] hover:bg-[#EEF0FA]"
+                >
+                  <Wand2 className="h-3 w-3" />
+                  Suggest From Domain
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#2A3256]">
+                    Email Platform (Stick to Zoho Unless Client Asks)
+                  </label>
+                  <select
+                    value={emailProvider}
+                    onChange={(e) => {
+                      const next = e.target.value as
+                        | 'zoho'
+                        | 'google_workspace'
+                        | 'gmail_routing';
+                      setEmailProvider(next);
+                      if (next === 'google_workspace') {
+                        setZohoLoginUrl('https://mail.google.com');
+                      } else if (next === 'zoho') {
+                        setZohoLoginUrl('https://mail.zoho.com');
+                        setEmailUpchargeKes(0);
+                      } else {
+                        setZohoLoginUrl('https://mail.google.com');
+                        setEmailUpchargeKes(0);
+                      }
+                    }}
+                    className="mt-1 w-full rounded-lg border border-[#D4DAEC] bg-white px-3 py-1.5 text-xs font-medium text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+                  >
+                    <option value="zoho">Zoho Mail (Strict Default · KES 0/mo)</option>
+                    <option value="gmail_routing">Client Asked for Gmail: Cloudflare -&gt; Gmail Routing (KES 0/mo)</option>
+                    <option value="google_workspace">Client Asked for Workspace: Google Workspace (Client Pays ~$7/user/mo)</option>
+                  </select>
+                </div>
+
+                {emailProvider === 'google_workspace' ? (
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#2A3256]">
+                      One-Time Workspace Setup Fee (KES)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={500}
+                      value={emailUpchargeKes}
+                      onChange={(e) => setEmailUpchargeKes(Math.max(0, Number(e.target.value)))}
+                      placeholder="e.g. 2000"
+                      className="mt-1 w-full rounded-lg border border-[#D4DAEC] bg-white px-3 py-1.5 font-mono text-xs text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#2A3256]">
+                      Webmail Login URL
+                    </label>
+                    <input
+                      type="text"
+                      value={zohoLoginUrl}
+                      onChange={(e) => setZohoLoginUrl(e.target.value)}
+                      placeholder="https://mail.zoho.com"
+                      className="mt-1 w-full rounded-lg border border-[#D4DAEC] bg-white px-3 py-1.5 font-mono text-xs text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                {emailProvider === 'google_workspace' && (
+                  <p className="sm:col-span-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                    Agency never absorbs Google Workspace monthly fees (~USD $7/user/mo). Put recurring billing directly on the client&rsquo;s card and charge an optional one-time setup fee above.
+                  </p>
+                )}
+
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-medium text-[#2A3256]">
+                    Created Email Address(es)
+                  </label>
+                  <input
+                    type="text"
+                    value={zohoEmails}
+                    onChange={(e) => setZohoEmails(e.target.value)}
+                    placeholder="e.g. hello@clientdomain.co.ke, info@clientdomain.co.ke"
+                    className="mt-1 w-full rounded-lg border border-[#D4DAEC] bg-white px-3 py-1.5 font-mono text-xs text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#2A3256]">
+                    {emailProvider === 'gmail_routing'
+                      ? 'Destination Gmail Inbox'
+                      : emailProvider === 'google_workspace'
+                      ? 'Google Workspace Admin Login'
+                      : 'Primary / Super Admin Login'}
+                  </label>
+                  <input
+                    type="text"
+                    value={zohoAdminEmail}
+                    onChange={(e) => setZohoAdminEmail(e.target.value)}
+                    placeholder={
+                      emailProvider === 'gmail_routing'
+                        ? 'e.g. businessname@gmail.com'
+                        : 'e.g. hello@clientdomain.co.ke'
+                    }
+                    className="mt-1 w-full rounded-lg border border-[#D4DAEC] bg-white px-3 py-1.5 font-mono text-xs text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#2A3256]">
+                    DNS &amp; Forwarding Notes (Auto-fills PDF)
+                  </label>
+                  <input
+                    type="text"
+                    value={zohoNotes}
+                    onChange={(e) => setZohoNotes(e.target.value)}
+                    placeholder="e.g. MX/SPF/DKIM verified via Cloudflare"
+                    className="mt-1 w-full rounded-lg border border-[#D4DAEC] bg-white px-3 py-1.5 text-xs text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-medium text-[#2A3256]">
               Operations Notes
@@ -414,7 +632,7 @@ export const DealModal: React.FC<DealModalProps> = ({
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Paystack status, Zoho email addresses, revision notes..."
+              placeholder="Paystack status, revision notes, client preferences..."
               className="mt-1.5 w-full rounded-lg border border-[#D4DAEC] px-3 py-2 text-sm text-[#111633] focus:border-[#3B4CCA] focus:outline-none"
             />
           </div>

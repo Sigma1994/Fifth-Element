@@ -328,7 +328,7 @@ All packages include Year 1 Domain Name, $0 Lifetime Hosting & SSL Security.
 2️⃣ PRO CREDIBILITY — KES 4,000 (Ready in 4 Hours)
 Everything in Tier 1, PLUS:
 • Full 6–8 section custom layout (.co.ke or .com)
-• 1 Branded Company Email (e.g., hello@yourbusiness.com)
+• 1 Branded Company Email via Zoho Mail (e.g., hello@yourbusiness.com · KES 0/mo)
 • Working Contact/Booking Form straight to your email
 • WhatsApp Link Preview Card & Google Search Console indexing
 👉 Best for consultants, clinics & services ready to ditch @gmail.com.
@@ -348,7 +348,7 @@ Everything in Tier 3, PLUS:
 • M-Pesa Till/Paybill payment instructions at checkout (0% fee!)
 👉 Best for shops & boutiques wanting online ordering with zero monthly Shopify fees.
 
-💡 Only future cost: Annual domain renewal once every 12 months (~KES 1,500–1,700/yr).
+💡 Only future cost: Annual domain renewal once every 12 months (~KES 1,500–1,700/yr). Branded emails run on Zoho Mail (KES 0/mo).
 Which number (1, 2, 3, or 4) fits your business best?`;
 
 export const CARD_B_TEMPLATE = `📲 AUTOMATED M-PESA & DATABASE PACKAGES
@@ -374,7 +374,7 @@ Everything in Tier 6, PLUS:
 • 5 Branded Emails + Exportable Sales Reports
 👉 Best for memberships, digital products, ticketing & custom portals.
 
-📌 Transparency Note: Payment gateway (Paystack Kenya) has KES 0 monthly fee and deducts 1.5% per successful M-Pesa sale (or connects directly to your approved Safaricom Paybill/Till).
+📌 Transparency Note: Payment gateway (Paystack Kenya) has KES 0 monthly fee and deducts 1.5% per successful M-Pesa sale (or connects directly to your approved Safaricom Paybill/Till). Branded emails run on Zoho Mail (KES 0/mo); Google Workspace is available on request (billed directly by Google).
 Which option (5, 6, or 7) matches what you are building?`;
 
 export function formatKes(amount: number): string {
@@ -516,6 +516,12 @@ export const SAMPLE_DEALS: ClientDeal[] = [
     createdAt: '2026-12-01T14:10:00Z',
     renewalReminderDate: null,
     notes: 'Consultation deposit STK Push set to KES 1,000 via Paystack KE.',
+    zohoEmails: 'hello@kilimanidental.com, bookings@kilimanidental.com, drwanjiku@kilimanidental.com',
+    zohoAdminEmail: 'hello@kilimanidental.com',
+    zohoLoginUrl: 'https://mail.zoho.com',
+    zohoNotes: 'MX, SPF & DKIM verified via Cloudflare. Bookings inbox forwards copy to frontdesk.',
+    emailProvider: 'zoho',
+    emailUpchargeKes: 0,
   },
   {
     id: 'deal-2',
@@ -536,6 +542,12 @@ export const SAMPLE_DEALS: ClientDeal[] = [
     createdAt: '2026-11-30T16:20:00Z',
     renewalReminderDate: null,
     notes: '18 products uploaded. Waiting for final KES 4,000 balance before attaching .co.ke.',
+    zohoEmails: 'hello@zuribotanics.co.ke, orders@zuribotanics.co.ke, info@zuribotanics.co.ke',
+    zohoAdminEmail: 'hello@zuribotanics.co.ke',
+    zohoLoginUrl: 'https://mail.zoho.com',
+    zohoNotes: 'Zoho Forever Free active (3 inboxes). Temporary passwords ready for final handover.',
+    emailProvider: 'zoho',
+    emailUpchargeKes: 0,
   },
   {
     id: 'deal-3',
@@ -556,6 +568,12 @@ export const SAMPLE_DEALS: ClientDeal[] = [
     createdAt: '2026-12-03T07:15:00Z',
     renewalReminderDate: null,
     notes: '50% paid (KES 9,000). Clock paused until member tier PDF & gym photos arrive as Docs.',
+    zohoEmails: 'hello@ironfitnesske.com, memberships@ironfitnesske.com, coach@ironfitnesske.com, support@ironfitnesske.com, billing@ironfitnesske.com',
+    zohoAdminEmail: 'hello@ironfitnesske.com',
+    zohoLoginUrl: 'https://mail.zoho.com',
+    zohoNotes: '5 staff mailboxes reserved; provisioning starts once domain DNS clears.',
+    emailProvider: 'zoho',
+    emailUpchargeKes: 0,
   },
   {
     id: 'deal-4',
@@ -576,6 +594,12 @@ export const SAMPLE_DEALS: ClientDeal[] = [
     createdAt: '2026-11-27T13:00:00Z',
     renewalReminderDate: '2027-10-28',
     notes: 'Google Business Profile verified + 3 Zoho emails live. 11-month renewal set.',
+    zohoEmails: 'hello@muthonitax.co.ke, advisory@muthonitax.co.ke, info@muthonitax.co.ke',
+    zohoAdminEmail: 'hello@muthonitax.co.ke',
+    zohoLoginUrl: 'https://mail.zoho.com',
+    zohoNotes: 'Cloudflare MX/SPF/DKIM live. Client signed into Zoho Mail iOS app & webmail.',
+    emailProvider: 'zoho',
+    emailUpchargeKes: 0,
   },
   {
     id: 'deal-5',
@@ -596,5 +620,7 @@ export const SAMPLE_DEALS: ClientDeal[] = [
     createdAt: '2026-12-03T11:45:00Z',
     renewalReminderDate: null,
     notes: 'Asked for automated M-Pesa checkout for 25 coffee SKUs. Card B sent.',
+    emailProvider: 'zoho',
+    emailUpchargeKes: 0,
   },
 ];
