@@ -1,0 +1,6 @@
+{
+  "name": "Fifth Element — 7-Tier Agency & M-Pesa Playbook",
+  "description": "Fifth Element operations workspace, 7-tier pricing and profit ledger, 5-stage client pipeline, WhatsApp card builder, and 3-Jar M-Pesa cashflow system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
