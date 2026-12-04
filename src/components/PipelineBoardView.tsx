@@ -24,6 +24,7 @@ import {
 import {
   PIPELINE_STAGES,
   TIERS,
+  buildLeadFirstReplyMessage,
   buildStageHandoverMessage,
   buildStagePreviewMessage,
   formatKes,
@@ -140,7 +141,11 @@ export const PipelineBoardView: React.FC<PipelineBoardViewProps> = ({
 
     let message = '';
     if (deal.stage === 'triage') {
-      message = `Hi ${deal.clientName}, thanks for reaching out to ${settings.agencyName}! Quick question before I share exact pricing: Do you need automated M-Pesa STK Push payment directly on the website, or is WhatsApp ordering/booking fine for ${deal.businessName}?`;
+      message = buildLeadFirstReplyMessage({
+        clientName: deal.clientName,
+        businessName: deal.businessName,
+        demoUrl: settings.demoUrl,
+      });
     } else if (deal.stage === 'lock_in') {
       const missing: string[] = [];
       if (!deal.depositCleared)

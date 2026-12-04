@@ -11,8 +11,8 @@ import {
 import {
   CARD_A_TEMPLATE,
   CARD_B_TEMPLATE,
-  ROUTING_QUESTION_TEMPLATE,
   TIERS,
+  buildLeadFirstReplyMessage,
   buildStageHandoverMessage,
   buildStagePreviewMessage,
   formatKes,
@@ -108,12 +108,11 @@ export const WhatsAppReceiptsView: React.FC<WhatsAppReceiptsViewProps> = ({
   const activeMessage = useMemo(() => {
     switch (scriptMode) {
       case 'routing':
-        return `Hi ${clientName || 'there'}, thanks for reaching out to ${
-          settings.agencyName
-        }!\n\nSample work: https://${settings.demoUrl.replace(
-          /^https?:\/\//,
-          ''
-        )}\n\n${ROUTING_QUESTION_TEMPLATE}`;
+        return buildLeadFirstReplyMessage({
+          clientName,
+          businessName,
+          demoUrl: settings.demoUrl,
+        });
       case 'card_a':
         return CARD_A_TEMPLATE;
       case 'card_b':
@@ -210,7 +209,7 @@ ${lines.join('\n')}`;
   };
 
   const scriptTabs: { id: ScriptMode; label: string; stageHint: string }[] = [
-    { id: 'routing', label: '1. Routing + /demo', stageHint: 'Stage 1 Triage' },
+    { id: 'routing', label: '1. First Reply + /demo', stageHint: 'Stage 1 Triage' },
     { id: 'card_a', label: '2. Card A (Static)', stageHint: 'Stage 1 Triage' },
     { id: 'card_b', label: '3. Card B (M-Pesa)', stageHint: 'Stage 1 Triage' },
     { id: 'receipt', label: '4. 5-Line Deposit Receipt', stageHint: 'Stage 2 Lock-In' },
@@ -521,10 +520,10 @@ ${lines.join('\n')}`;
           <section className="rounded-2xl border border-[#DFE3F0] bg-white p-6 space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#111633]">
               <MessageSquare className="h-4 w-4 text-[#3B4CCA]" />
-              <span>Golden Triage Rule: Never Send All 7 Tiers at Once</span>
+              <span>Smooth Lead Rule: Answer First, Suggest Upgrades, Wait to Send Intake</span>
             </div>
             <p className="text-xs text-[#525B80] leading-relaxed">
-              Always ask the single Routing Question first. If WhatsApp ordering/booking works, switch to <span className="font-semibold text-[#111633]">Card A (Tiers 1–4)</span>. If they specifically need automated M-Pesa STK Push checkout or member portals, switch to <span className="font-semibold text-[#111633]">Card B (Tiers 5–7)</span>.
+              Open with the <span className="font-semibold text-[#111633]">2-hour build time</span>, <span className="font-semibold text-[#111633]">KES 3,000</span> starting price, your live <span className="font-semibold text-[#111633]">/demo</span> sample, and an invitation to view higher packages. Send <span className="font-semibold text-[#111633]">Card A (Tiers 1–4)</span> or <span className="font-semibold text-[#111633]">Card B (Tiers 5–7)</span> if they ask for more options, and only send the Intake Checklist once they pick a package.
             </p>
           </section>
         </div>

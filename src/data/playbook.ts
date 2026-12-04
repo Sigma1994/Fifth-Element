@@ -314,7 +314,33 @@ export const PIPELINE_STAGES: PipelineStage[] = [
 ];
 
 export const ROUTING_QUESTION_TEMPLATE =
-  `Quick question before I share the exact pricing: Do you need automated M-Pesa STK Push payment directly on the website, or is WhatsApp ordering/booking fine for your business?`;
+  `What kind of business are you setting this up for — would you like to go with the KES 3,000 Starter or see the other packages first?`;
+
+export function buildLeadFirstReplyMessage(params: {
+  clientName?: string;
+  businessName?: string;
+  demoUrl: string;
+}): string {
+  const name = params.clientName?.trim() || 'there';
+  const business = params.businessName?.trim();
+  const cleanDemo = (params.demoUrl || 'tulivu-wellness-demo.netlify.app').replace(
+    /^https?:\/\//i,
+    ''
+  );
+  const closingLine = business
+    ? `Would you like to go with the KES 3,000 Starter for ${business}, or see the other packages first?`
+    : `What kind of business are you setting this up for — would you like to go with the KES 3,000 Starter or see the other packages first?`;
+
+  return `Hi ${name}! Once we have your business details, the whole process from build to going live takes 2 hours.
+
+Our Starter Landing website is KES 3,000 (includes a clean 1-page site, Year 1 Kenyan .co.ke domain, Click-to-WhatsApp button, and KES 0/month hosting).
+
+Here is a live sample of our work: https://${cleanDemo}
+
+We also have other packages (KES 4,000 – KES 18,000) if you want branded business emails, multiple pages, Google Maps setup, a WhatsApp product catalog, or automated M-Pesa checkout.
+
+${closingLine}`;
+}
 
 export const CARD_A_TEMPLATE = `🌐 WEBSITE PACKAGES — ZERO MONTHLY HOSTING FEES FOREVER
 All packages include Year 1 Domain Name, $0 Lifetime Hosting & SSL Security.
