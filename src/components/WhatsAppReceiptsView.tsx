@@ -20,6 +20,7 @@ import {
   normalizeKenyanPhone,
 } from '../data/playbook';
 import { AgencySettings, ClientDeal } from '../types/playbook';
+import { DemoScreenshotPreview } from './DemoScreenshotPreview';
 
 interface WhatsAppReceiptsViewProps {
   deals: ClientDeal[];
@@ -593,6 +594,13 @@ ${lines.join('\n')}`;
           </div>
         </div>
       </div>
+
+      <DemoScreenshotPreview
+        settings={settings}
+        onUpdateSettings={onUpdateSettings}
+        title="Live /demo Link Snapshot (Shared in Stage 1 Triage)"
+        compact
+      />
     </div>
   );
 };

@@ -15,6 +15,7 @@ import {
   FileText,
   CheckCircle2,
   RotateCcw,
+  LayoutTemplate,
 } from 'lucide-react';
 import {
   DEFAULT_AGENCY_SETTINGS,
@@ -23,13 +24,20 @@ import {
 } from './data/playbook';
 import { AgencySettings, ClientDeal, StageId } from './types/playbook';
 import { PackagesMarginsView } from './components/PackagesMarginsView';
+import { ClientPackagesView } from './components/ClientPackagesView';
 import { PipelineBoardView } from './components/PipelineBoardView';
 import { WhatsAppReceiptsView } from './components/WhatsAppReceiptsView';
 import { PaymentsJarsView } from './components/PaymentsJarsView';
 import { DeliverablePdfView } from './components/DeliverablePdfView';
 import { DealModal } from './components/DealModal';
 
-type WorkspaceTab = 'packages' | 'pipeline' | 'whatsapp' | 'deliverable' | 'payments';
+type WorkspaceTab =
+  | 'packages'
+  | 'cards'
+  | 'pipeline'
+  | 'whatsapp'
+  | 'deliverable'
+  | 'payments';
 
 const DEALS_STORAGE_KEY = 'fifthelement_deals_v2';
 const SETTINGS_STORAGE_KEY = 'fifthelement_settings_v1';
@@ -249,6 +257,7 @@ export default function App() {
 
   const navItems: { id: WorkspaceTab; label: string; icon: typeof Layers }[] = [
     { id: 'packages', label: 'Packages & Margins', icon: Layers },
+    { id: 'cards', label: 'Client Cards', icon: LayoutTemplate },
     { id: 'pipeline', label: 'Client Pipeline', icon: GitBranch },
     { id: 'whatsapp', label: 'WhatsApp & Receipts', icon: MessageSquare },
     { id: 'deliverable', label: 'Deliverable PDF', icon: FileText },
@@ -269,10 +278,10 @@ export default function App() {
             Fifth Element
           </button>
 
-          {/* Zone 2: 4 concise single-line text nav links */}
+          {/* Zone 2: Concise single-line text nav links */}
           <nav
             aria-label="Primary Workspace"
-            className="hidden md:flex items-center gap-7 text-sm font-medium"
+            className="hidden lg:flex items-center gap-6 text-sm font-medium"
           >
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
@@ -307,7 +316,7 @@ export default function App() {
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Toggle workspace navigation"
-              className="md:hidden rounded-lg border border-[#DFE3F0] p-2 text-[#2A3256] hover:bg-[#F5F6FA]"
+              className="lg:hidden rounded-lg border border-[#DFE3F0] p-2 text-[#2A3256] hover:bg-[#F5F6FA]"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -316,7 +325,7 @@ export default function App() {
 
         {/* Mobile navigation drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#DFE3F0] bg-white px-4 py-3 space-y-1">
+          <div className="lg:hidden border-t border-[#DFE3F0] bg-white px-4 py-3 space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -349,6 +358,13 @@ export default function App() {
           <PackagesMarginsView
             onCreateDealFromTier={(tierId) => handleOpenNewDeal(tierId)}
             onGenerateReceiptForTier={handleOpenReceiptFromTier}
+          />
+        )}
+
+        {activeTab === 'cards' && (
+          <ClientPackagesView
+            settings={settings}
+            onUpdateSettings={setSettings}
           />
         )}
 
